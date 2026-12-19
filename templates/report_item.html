@@ -1,0 +1,229 @@
+﻿{% extends "base.html" %}
+{% from "partials/macros.html" import field_error with context %}
+{% set is_edit = admin_edit %}
+{% if is_edit %}
+    {% set page_title = 'Edit item report' %}
+    {% set form_action = url_for('admin.edit_item', item_id=item.id) %}
+    {% set cancel_url = return_to %}
+{% else %}
+    {% set page_title = 'Report ' ~ label|lower ~ ' item' %}
+    {% set form_action = url_for('student.report_item', item_type=item_type) %}
+    {% set cancel_url = url_for('student.dashboard') %}
+{% endif %}
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="container app-container">
+    <nav aria-label="breadcrumb" class="app-breadcrumb" data-reveal>
+        <ol class="breadcrumb mb-0">
+            {% if is_edit %}
+            <li class="breadcrumb-item"><a href="{{ url_for('admin.dashboard') }}">Admin</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('admin.items') }}">Items</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Edit #{{ item.id }}</li>
+            {% else %}
+            <li class="breadcrumb-item"><a href="{{ url_for('student.dashboard') }}">Dashboard</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Report {{ label|lower }} item</li>
+            {% endif %}
+        </ol>
+    </nav>
+
+    <header class="page-head compact" data-reveal>
+        <div>
+            <span class="eyebrow eyebrow-{{ 'orange' if item_type == 'lost' else 'teal' }}">
+                <i class="bi {{ 'bi-search' if item_type == 'lost' else 'bi-hand-thumbs-up' }}"></i>
+                {{ 'Lost item report' if item_type == 'lost' else 'Found item report' }}
+            </span>
+            <h1>{{ page_title }} {{ '— ' ~ item.name if is_edit }}</h1>
+            <p>
+                {% if is_edit %}
+                Update the report details as an administrator. The student who submitted it will be notified about the change.
+                {% elif item_type == 'lost' %}
+                Tell us what went missing. The more accurate the details, the better our TF-IDF matching engine can help.
+                {% else %}
+                Thanks for doing the right thing. Share a few details so the owner can recognise their item.
+                {% endif %}
+            </p>
+        </div>
+    </header>
+
+    {% if not is_edit %}
+    <ol class="report-steps" aria-label="Reporting steps" data-reveal>
+        <li class="active"><span>1</span><div><strong>Item details</strong><small>Name, category &amp; description</small></div></li>
+        <li class="active"><span>2</span><div><strong>Time, place &amp; photo</strong><small>Location, date and optional image</small></div></li>
+        <li><span>3</span><div><strong>Smart matching</strong><small>Review potential matches instantly</small></div></li>
+    </ol>
+    {% endif %}
+
+    <form method="post" action="{{ form_action }}" enctype="multipart/form-data" class="app-form report-form" data-loading data-report-form novalidate>
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        {% if is_edit %}<input type="hidden" name="return_to" value="{{ return_to }}">{% endif %}
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <section class="panel-card form-section" data-reveal>
+                    <div class="form-section-head">
+                        <span class="section-step">A</span>
+                        <div>
+                            <h2>{{ 'Item overview' if is_edit else ('What did you lose?' if item_type == 'lost' else 'What did you find?') }}</h2>
+                            <p>Use clear, specific details — for example “black wireless earbuds in a blue case”.</p>
+                        </div>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-7">
+                            <div class="form-floating-app">
+                                <label for="itemName">Item name <span class="req">*</span></label>
+                                <div class="input-icon-wrap">
+                                    <i class="bi bi-box-seam"></i>
+                                    <input type="text" class="form-control {{ 'is-invalid' if errors.get('name') }}" id="itemName" name="name" value="{{ form_data.get('name', '') }}" placeholder="e.g. Black wireless earbuds" maxlength="100" required autofocus>
+                                </div>
+                                {{ field_error(errors, 'name') }}
+                            </div>
+                        </div>
+                        <div class="col-md-5">
+                            <div class="form-floating-app">
+                                <label for="itemCategory">Category <span class="req">*</span></label>
+                                <div class="input-icon-wrap">
+                                    <i class="bi bi-tags"></i>
+                                    <select class="form-select {{ 'is-invalid' if errors.get('category') }}" id="itemCategory" name="category" required>
+                                        <option value="" disabled {{ 'selected' if not form_data.get('category') }}>Choose a category</option>
+                                        {% for category in categories %}
+                                        <option value="{{ category }}" {{ 'selected' if form_data.get('category') == category }}>{{ category }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                {{ field_error(errors, 'category') }}
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-floating-app">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <label for="itemDescription">Description <span class="req">*</span></label>
+                                    <span class="field-hint"><span data-char-count="itemDescription">0</span>/1500</span>
+                                </div>
+                                <textarea class="form-control {{ 'is-invalid' if errors.get('description') }}" id="itemDescription" name="description" rows="4" minlength="10" maxlength="1500" placeholder="Describe the item, any marks or accessories, and the circumstances{% if item_type == 'lost' %} around losing it{% else %} in which you found it{% endif %}." required data-char-target>{{ form_data.get('description', '') }}</textarea>
+                                {{ field_error(errors, 'description') }}
+                            </div>
+                        </div>
+                        <div class="col-md-5">
+                            <div class="form-floating-app">
+                                <label for="itemColor">Primary colour <span class="req">*</span></label>
+                                <div class="input-icon-wrap">
+                                    <i class="bi bi-palette"></i>
+                                    <input type="text" class="form-control {{ 'is-invalid' if errors.get('color') }}" id="itemColor" name="color" value="{{ form_data.get('color', '') }}" placeholder="e.g. Black" list="colorOptions" maxlength="40" required>
+                                </div>
+                                <datalist id="colorOptions">
+                                    {% for color in colors %}<option value="{{ color }}"></option>{% endfor %}
+                                </datalist>
+                                {{ field_error(errors, 'color') }}
+                                <div class="field-hint mt-1">Pick a suggestion or type a colour such as “navy blue”.</div>
+                            </div>
+                        </div>
+                        <div class="col-md-7">
+                            <div class="form-floating-app">
+                                <label for="itemLocation">{{ 'Last seen location' if item_type == 'lost' else 'Found location' }} <span class="req">*</span></label>
+                                <div class="input-icon-wrap">
+                                    <i class="bi bi-geo-alt"></i>
+                                    <input type="text" class="form-control {{ 'is-invalid' if errors.get('location') }}" id="itemLocation" name="location" value="{{ form_data.get('location', '') }}" placeholder="e.g. Central Library, 2nd floor" list="locationOptions" maxlength="120" required>
+                                </div>
+                                <datalist id="locationOptions">
+                                    {% for location in location_suggestions %}<option value="{{ location }}"></option>{% endfor %}
+                                </datalist>
+                                {{ field_error(errors, 'location') }}
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="panel-card form-section mt-4" data-reveal>
+                    <div class="form-section-head">
+                        <span class="section-step">B</span>
+                        <div>
+                            <h2>When and where</h2>
+                            <p>Dates help us prioritise recent reports and keep matches relevant.</p>
+                        </div>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-5">
+                            <div class="form-floating-app">
+                                <label for="eventDate">{{ 'Date lost' if item_type == 'lost' else 'Date found' }} <span class="req">*</span></label>
+                                <div class="input-icon-wrap">
+                                    <i class="bi bi-calendar3"></i>
+                                    <input type="date" class="form-control {{ 'is-invalid' if errors.get('event_date') }}" id="eventDate" name="event_date" value="{{ form_data.get('event_date', '') }}" max="{{ today }}" required>
+                                </div>
+                                {{ field_error(errors, 'event_date') }}
+                            </div>
+                        </div>
+                        <div class="col-md-7">
+                            <div class="privacy-callout">
+                                <span class="privacy-icon"><i class="bi bi-eye-slash"></i></span>
+                                <div>
+                                    <strong>Extra details stay private</strong>
+                                    <p>Additional identifying details are visible only to you{% if is_edit %} and administrators{% else %} and campus administrators{% endif %} — never to other students.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-floating-app">
+                                <label for="identifyingDetails">Additional identifying details <span class="optional-tag">Optional · private</span></label>
+                                <textarea class="form-control {{ 'is-invalid' if errors.get('identifying_details') }}" id="identifyingDetails" name="identifying_details" rows="3" maxlength="1000" placeholder="Hidden marks, a sticker, engraving, contents, lock-screen clue, or anything only the owner would know.">{{ form_data.get('identifying_details') or '' }}</textarea>
+                                {{ field_error(errors, 'identifying_details') }}
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="form-actions" data-reveal>
+                    <a href="{{ cancel_url }}" class="btn btn-light-soft btn-lg"><i class="bi bi-arrow-left"></i>Cancel</a>
+                    <button type="submit" class="btn btn-brand btn-lg btn-loading" data-loading-button>
+                        <span class="btn-label"><i class="bi {{ 'bi-check2-circle' if is_edit else 'bi-send' }}"></i>{{ 'Save changes' if is_edit else ('Submit lost report' if item_type == 'lost' else 'Submit found report') }}</span>
+                        <span class="btn-spinner spinner-border spinner-border-sm" aria-hidden="true"></span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="report-sidebar">
+                    <section class="panel-card photo-panel" data-reveal style="--reveal-delay: 80ms;">
+                        <div class="panel-head">
+                            <div>
+                                <h2><i class="bi bi-camera"></i>Item photo</h2>
+                                <p>Optional · PNG, JPG or WEBP · max 5 MB</p>
+                            </div>
+                        </div>
+                        <label class="upload-dropzone" for="itemImage" data-upload-zone>
+                            <div class="upload-preview {{ 'has-image' if is_edit and item.image_filename }}" data-upload-preview>
+                                {% if is_edit and item.image_filename %}
+                                <img src="{{ url_for('static', filename='uploads/' ~ item.image_filename) }}" alt="Current photo of {{ item.name }}" data-upload-image>
+                                {% else %}
+                                <img src="" alt="" data-upload-image hidden>
+                                {% endif %}
+                                <div class="upload-empty" data-upload-empty {{ 'hidden' if is_edit and item.image_filename }}>
+                                    <span><i class="bi bi-cloud-arrow-up"></i></span>
+                                    <strong>Click to upload a photo</strong>
+                                    <small>or drag and drop your image here</small>
+                                </div>
+                            </div>
+                            <input type="file" id="itemImage" name="image" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" class="visually-hidden-file" data-image-input>
+                            <span class="upload-change" data-upload-change {{ 'hidden' if not (is_edit and item.image_filename) }}><i class="bi bi-arrow-repeat"></i>Choose a different photo</span>
+                        </label>
+                        {{ field_error(errors, 'image') }}
+                        <ul class="photo-tips">
+                            <li><i class="bi bi-check2"></i>Use a clear, well-lit photo of the item</li>
+                            <li><i class="bi bi-check2"></i>Avoid showing ID numbers or financial details</li>
+                            <li><i class="bi bi-check2"></i>Images are re-encoded and stored with random names</li>
+                        </ul>
+                    </section>
+
+                    <section class="panel-card tip-panel mt-4" data-reveal style="--reveal-delay: 140ms;">
+                        <span class="tip-icon"><i class="bi bi-stars"></i></span>
+                        <h2>Better details, better matches</h2>
+                        <p>Our matching engine gives extra weight to the item name, category, colour and location. Mentioning those consistently makes potential matches more accurate.</p>
+                        {% if not is_edit %}
+                        <div class="tip-note"><i class="bi bi-shield-check"></i>A similarity score is a review prompt — it never proves ownership.</div>
+                        {% endif %}
+                    </section>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

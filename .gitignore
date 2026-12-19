@@ -1,0 +1,24 @@
+# Local environment and secrets
+.env
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Python tooling
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Runtime data
+instance/*.db
+instance/*.sqlite3
+static/uploads/*
+!static/uploads/.gitkeep
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

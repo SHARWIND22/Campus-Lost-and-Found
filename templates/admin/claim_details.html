@@ -1,0 +1,186 @@
+﻿{% extends "base.html" %}
+{% from "partials/macros.html" import claim_status_badge, status_badge with context %}
+{% block title %}Review claim #{{ claim.id }}{% endblock %}
+
+{% block content %}
+<div class="container app-container">
+    <nav aria-label="breadcrumb" class="app-breadcrumb" data-reveal>
+        <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a href="{{ url_for('admin.dashboard') }}">Admin</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('admin.claims') }}">Claims</a></li>
+            <li class="breadcrumb-item active" aria-current="page">#MITE-C{{ '%04d'|format(claim.id) }}</li>
+        </ol>
+    </nav>
+
+    <header class="page-head compact" data-reveal>
+        <div>
+            <span class="eyebrow eyebrow-blue"><i class="bi bi-shield-check"></i>Claim verification · #MITE-C{{ '%04d'|format(claim.id) }}</span>
+            <h1>{{ claim.item_name }}</h1>
+            <p>Submitted {{ claim.created_at|format_datetime }} by {{ claim.claimant_name }} · {{ claim_status_badge(claim.status) }}</p>
+        </div>
+        <div class="page-head-actions">
+            <a href="{{ url_for('admin.claims') }}" class="btn btn-light-soft"><i class="bi bi-arrow-left"></i>Back to claims</a>
+            {% if claim.status == 'pending' %}<a href="#review" class="btn btn-brand"><i class="bi bi-gavel"></i>Jump to decision</a>{% endif %}
+        </div>
+    </header>
+
+    <div class="row g-4">
+        <div class="col-xl-7">
+            <section class="panel-card" data-reveal>
+                <div class="panel-head">
+                    <div>
+                        <h2><i class="bi bi-person-vcard"></i>Claimant</h2>
+                        <p>The student requesting ownership</p>
+                    </div>
+                    <span class="private-tag"><i class="bi bi-lock"></i>Admin only</span>
+                </div>
+                <div class="claimant-card">
+                    <span class="avatar avatar-lg">{{ claim.claimant_name|initials }}</span>
+                    <div class="claimant-main">
+                        <strong>{{ claim.claimant_name }}</strong>
+                        <span>{{ claim.claimant_email }}</span>
+                    </div>
+                    <div class="claimant-meta">
+                        <span><small>Student ID</small><strong>{{ claim.claimant_student_id or '—' }}</strong></span>
+                        <span><small>Department</small><strong>{{ claim.claimant_department or '—' }}</strong></span>
+                        <span><small>Phone</small><strong>{{ claim.claimant_phone or '—' }}</strong></span>
+                    </div>
+                </div>
+                <div class="evidence-block">
+                    <h3><i class="bi bi-chat-left-text"></i>Why the claimant says this item is theirs</h3>
+                    <p>{{ claim.message }}</p>
+                </div>
+                <div class="evidence-block">
+                    <h3><i class="bi bi-paperclip"></i>Supporting information</h3>
+                    {% if claim.supporting_info %}
+                    <p>{{ claim.supporting_info }}</p>
+                    {% else %}
+                    <p class="text-muted-app mb-0">The claimant did not add supporting information.</p>
+                    {% endif %}
+                </div>
+                {% if claim.lost_item_id %}
+                <div class="linked-lost-card">
+                    <span class="linked-lost-icon"><i class="bi bi-link-45deg"></i></span>
+                    <div class="flex-grow-1">
+                        <span class="match-own-label">Linked lost report from the same claimant</span>
+                        <strong>{{ claim.lost_item_name }}</strong>
+                        <p><i class="bi bi-geo-alt"></i>{{ claim.lost_item_location }} · <i class="bi bi-calendar3"></i>{{ claim.lost_item_date|format_date }} · {{ claim.lost_item_status|replace('_', ' ')|title }}</p>
+                        <p class="mb-0">{{ claim.lost_item_description }}</p>
+                    </div>
+                </div>
+                {% endif %}
+            </section>
+        </div>
+
+        <div class="col-xl-5">
+            <section class="panel-card detail-card" data-reveal style="--reveal-delay: 80ms;">
+                <div class="panel-head">
+                    <div>
+                        <h2><i class="bi bi-box-seam"></i>Found item report</h2>
+                        <p>#MITE-{{ '%04d'|format(claim.item_id) }} · reported by {{ claim.finder_name }}</p>
+                    </div>
+                    {{ status_badge(claim.item_status) }}
+                </div>
+                <div class="claim-item-media {{ 'placeholder-found' if not claim.item_image }}">
+                    {% if claim.item_image %}
+                    <img src="{{ url_for('static', filename='uploads/' ~ claim.item_image) }}" alt="Photo of {{ claim.item_name }}">
+                    {% else %}
+                    <i class="bi {{ category_icons.get(claim.item_category, 'bi-box-seam') }}"></i>
+                    {% endif %}
+                </div>
+                <h3 class="claim-item-title">{{ claim.item_name }}</h3>
+                <p class="detail-subtitle mb-3"><i class="bi bi-tag"></i>{{ claim.item_category }} · <i class="bi bi-palette"></i>{{ claim.item_color }} · <i class="bi bi-geo-alt"></i>{{ claim.item_location }}</p>
+                <div class="evidence-block compact">
+                    <h3>Public description</h3>
+                    <p>{{ claim.item_description }}</p>
+                </div>
+                <div class="private-details-box">
+                    <div class="private-details-head">
+                        <span><i class="bi bi-eye-slash"></i>Private identifying details</span>
+                        <span class="private-tag">Admin view</span>
+                    </div>
+                    {% if item and item.identifying_details %}
+                    <p class="mb-0">{{ item.identifying_details }}</p>
+                    {% else %}
+                    <p class="mb-0 text-muted-app">No private identifying details were added by the finder.</p>
+                    {% endif %}
+                </div>
+                <dl class="detail-meta-list compact">
+                    <div><dt><span><i class="bi bi-calendar3"></i>Date found</span></dt><dd>{{ claim.item_event_date|format_date }}</dd></div>
+                    <div><dt><span><i class="bi bi-person"></i>Reported by</span></dt><dd>{{ claim.finder_name }}<small class="d-block text-muted-app">{{ claim.finder_email }}</small></dd></div>
+                </dl>
+                <div class="d-flex gap-2 mt-3">
+                    <a href="{{ url_for('student.item_details', item_id=claim.item_id) }}" class="btn btn-light-soft flex-fill"><i class="bi bi-eye"></i>View report</a>
+                    <a href="{{ url_for('admin.edit_item', item_id=claim.item_id, return_to=url_for('admin.claim_detail', claim_id=claim.id)) }}" class="btn btn-light-soft flex-fill"><i class="bi bi-pencil"></i>Edit item</a>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <section class="panel-card review-panel mt-4" id="review" data-reveal>
+        {% if claim.status == 'pending' %}
+        <div class="panel-head">
+            <div>
+                <h2><i class="bi bi-gavel"></i>Your decision</h2>
+                <p>Verify the evidence before approving. Approval immediately marks the item as returned and closes competing claims.</p>
+            </div>
+            <span class="status-badge badge-pending"><i class="bi bi-hourglass-split"></i>Awaiting review</span>
+        </div>
+
+        {% if claim.item_status not in ['open', 'pending_claim'] %}
+        <div class="alert app-alert alert-warning mb-4">
+            <span class="alert-icon"><i class="bi bi-exclamation-triangle-fill"></i></span>
+            <span class="alert-text">The item is currently marked as <strong>{{ status_meta[claim.item_status].label }}</strong>, so this claim cannot be approved. You may reject it with a note.</span>
+        </div>
+        {% endif %}
+
+        <div class="decision-compare mb-4">
+            <div><span><i class="bi bi-chat-left-text"></i>Claimant’s evidence</span><p>{{ claim.message|truncate(240, true, '…') }}</p></div>
+            <div><span><i class="bi bi-box-seam"></i>Finder’s private details</span><p>{{ (item.identifying_details if item and item.identifying_details else 'No private identifying details were submitted.')|truncate(240, true, '…') }}</p></div>
+        </div>
+
+        <form method="post" action="{{ url_for('admin.review_claim', claim_id=claim.id) }}" class="app-form" data-loading>
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <div class="form-floating-app">
+                <label for="adminNote">Reviewer note <span class="optional-tag">Shared with claimant &amp; finder</span></label>
+                <textarea class="form-control" id="adminNote" name="admin_note" rows="3" maxlength="1000" placeholder="Explain what was checked and why the claim is approved or rejected. Leave blank to use the standard message."></textarea>
+                <div class="field-hint mt-1">Approval: item marked returned, linked lost report marked returned, competing pending claims auto-rejected. Rejection: item reopens if no other pending claims remain.</div>
+            </div>
+            <div class="review-actions">
+                <button type="submit" name="decision" value="approved" class="btn btn-approve btn-lg btn-loading" data-loading-button
+                        {{ 'disabled' if claim.item_status not in ['open', 'pending_claim'] }}
+                        data-confirm="Approve {{ claim.claimant_name }}’s claim for “{{ claim.item_name }}”? The item will be marked as returned, the claimant and finder will be notified, and any competing pending claims will be rejected automatically."
+                        data-confirm-title="Approve ownership claim?"
+                        data-confirm-button="Approve &amp; mark returned">
+                    <span class="btn-label"><i class="bi bi-patch-check"></i>Approve &amp; mark returned</span>
+                    <span class="btn-spinner spinner-border spinner-border-sm" aria-hidden="true"></span>
+                </button>
+                <button type="submit" name="decision" value="rejected" class="btn btn-reject btn-lg btn-loading" data-loading-button
+                        data-confirm="Reject {{ claim.claimant_name }}’s claim for “{{ claim.item_name }}”? The claimant will be notified with your reviewer note."
+                        data-confirm-title="Reject ownership claim?"
+                        data-confirm-button="Reject claim">
+                    <span class="btn-label"><i class="bi bi-x-circle"></i>Reject claim</span>
+                    <span class="btn-spinner spinner-border spinner-border-sm" aria-hidden="true"></span>
+                </button>
+            </div>
+        </form>
+        {% else %}
+        <div class="panel-head">
+            <div>
+                <h2><i class="bi bi-clipboard-check"></i>Review completed</h2>
+                <p>Decided by {{ claim.reviewer_name or 'an administrator' }} on {{ claim.reviewed_at|format_datetime }}</p>
+            </div>
+            {{ claim_status_badge(claim.status) }}
+        </div>
+        <div class="reviewer-note {{ 'approved' if claim.status == 'approved' else 'rejected' }}">
+            <span><i class="bi bi-chat-quote"></i></span>
+            <div>
+                <strong>Reviewer note</strong>
+                <p class="mb-0">{{ claim.admin_note or 'No additional note was provided.' }}</p>
+            </div>
+        </div>
+        <p class="panel-disclaimer mb-0"><i class="bi bi-lock"></i>Final decisions cannot be changed from this page. If an admin manually changed the item’s status, use item management to correct it.</p>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

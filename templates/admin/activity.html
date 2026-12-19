@@ -1,0 +1,71 @@
+﻿{% extends "base.html" %}
+{% from "partials/macros.html" import pagination_nav with context %}
+{% block title %}Activity log{% endblock %}
+
+{% block content %}
+<div class="container app-container">
+    <header class="page-head" data-reveal>
+        <div>
+            <span class="eyebrow eyebrow-purple"><i class="bi bi-activity"></i> Audit trail</span>
+            <h1>Activity log</h1>
+            <p>A chronological record of registrations, reports, claims, review decisions and administrative changes across the platform.</p>
+        </div>
+        <div class="page-head-actions">
+            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-brand"><i class="bi bi-speedometer2"></i>Back to overview</a>
+        </div>
+    </header>
+
+    <section class="panel-card table-card" data-reveal>
+        {% if activities %}
+        <div class="table-responsive">
+            <table class="table admin-table activity-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">When</th>
+                        <th scope="col">Actor</th>
+                        <th scope="col">Action</th>
+                        <th scope="col">Details</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for activity in activities %}
+                    <tr>
+                        <td>
+                            <span class="table-strong">{{ activity.created_at|format_datetime }}</span>
+                            <small class="d-block text-muted-app">{{ activity.created_at|time_ago }}</small>
+                        </td>
+                        <td>
+                            <div class="table-user">
+                                <span class="avatar avatar-sm {{ 'avatar-admin' if activity.actor_role == 'admin' else 'avatar-soft' }}"><i class="bi {{ 'bi-shield-lock' if activity.actor_role == 'admin' else ('bi-person' if activity.actor_name else 'bi-gear') }}"></i></span>
+                                <div>
+                                    <strong class="table-strong">{{ activity.actor_name or 'System' }}</strong>
+                                    <small class="d-block text-muted-app">{{ activity.actor_role|capitalize if activity.actor_role else 'Automated' }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="activity-type activity-type-{{ activity.entity_type or 'system' }}">
+                                <i class="bi {{ {'item': 'bi-box-seam', 'claim': 'bi-shield-check', 'user': 'bi-person'}.get(activity.entity_type, 'bi-activity') }}"></i>
+                                {{ activity.action }}
+                            </span>
+                        </td>
+                        <td><span class="activity-details">{{ activity.details or '—' }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state border-0 mb-0">
+            <div class="empty-icon"><i class="bi bi-activity"></i></div>
+            <h3>No activity recorded yet</h3>
+            <p>Actions will appear here as students and administrators use the platform.</p>
+        </div>
+        {% endif %}
+    </section>
+
+    {% if pagination.pages > 1 %}
+    <div class="mt-4" data-reveal>{{ pagination_nav(pagination) }}</div>
+    {% endif %}
+</div>
+{% endblock %}

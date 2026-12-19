@@ -1,0 +1,159 @@
+﻿{% extends "base.html" %}
+{% from "partials/macros.html" import pagination_nav with context %}
+{% block title %}Manage students{% endblock %}
+
+{% block content %}
+<div class="container app-container">
+    <header class="page-head" data-reveal>
+        <div>
+            <span class="eyebrow eyebrow-blue"><i class="bi bi-people"></i> User management</span>
+            <h1>Students &amp; administrators</h1>
+            <p>Search registered accounts, activate or deactivate access and assign administrator roles. You cannot deactivate or demote your own account.</p>
+        </div>
+        <div class="page-head-actions">
+            <a href="{{ url_for('admin.activity') }}" class="btn btn-outline-brand"><i class="bi bi-activity"></i>View activity log</a>
+        </div>
+    </header>
+
+    <div class="user-stat-row" data-reveal>
+        <div class="user-stat"><span class="admin-stat-icon icon-blue"><i class="bi bi-people"></i></span><div><small>Total accounts</small><strong data-counter="{{ user_counts.total }}">0</strong></div></div>
+        <div class="user-stat"><span class="admin-stat-icon icon-teal"><i class="bi bi-mortarboard"></i></span><div><small>Registered students</small><strong data-counter="{{ user_counts.students }}">0</strong></div></div>
+        <div class="user-stat"><span class="admin-stat-icon icon-green"><i class="bi bi-person-check"></i></span><div><small>Active students</small><strong data-counter="{{ user_counts.active_students }}">0</strong></div></div>
+        <div class="user-stat"><span class="admin-stat-icon icon-orange"><i class="bi bi-shield-lock"></i></span><div><small>Administrators</small><strong data-counter="{{ user_counts.total - user_counts.students }}">0</strong></div></div>
+    </div>
+
+    <section class="filter-card admin-filter-card" data-reveal>
+        <form method="get" action="{{ url_for('admin.users') }}" class="filter-form">
+            <div class="row g-3 align-items-end">
+                <div class="col-lg-6">
+                    <label class="filter-label" for="userSearch">Search users</label>
+                    <div class="filter-search">
+                        <i class="bi bi-search"></i>
+                        <input type="search" id="userSearch" name="q" value="{{ search }}" placeholder="Name, email, student ID or department…" maxlength="100" autocomplete="off">
+                    </div>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <label class="filter-label" for="userRole">Role</label>
+                    <select class="form-select" id="userRole" name="role">
+                        <option value="">All roles</option>
+                        <option value="student" {{ 'selected' if role_filter == 'student' }}>Students</option>
+                        <option value="admin" {{ 'selected' if role_filter == 'admin' }}>Administrators</option>
+                    </select>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <label class="filter-label" for="userStatus">Account status</label>
+                    <select class="form-select" id="userStatus" name="status">
+                        <option value="">All statuses</option>
+                        <option value="active" {{ 'selected' if status_filter == 'active' }}>Active</option>
+                        <option value="inactive" {{ 'selected' if status_filter == 'inactive' }}>Deactivated</option>
+                    </select>
+                </div>
+            </div>
+            <div class="filter-footer">
+                <span class="filter-count"><i class="bi bi-people"></i>{{ pagination.total }} account{{ 's' if pagination.total != 1 }} found</span>
+                <div class="d-flex gap-2">
+                    <a href="{{ url_for('admin.users') }}" class="btn btn-light-soft btn-sm"><i class="bi bi-arrow-counterclockwise"></i>Reset</a>
+                    <button type="submit" class="btn btn-brand btn-sm"><i class="bi bi-funnel"></i>Apply filters</button>
+                </div>
+            </div>
+        </form>
+    </section>
+
+    <section class="panel-card table-card" data-reveal>
+        {% if users %}
+        <div class="table-responsive">
+            <table class="table admin-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">Account</th>
+                        <th scope="col">Student ID / Department</th>
+                        <th scope="col">Role</th>
+                        <th scope="col">Joined</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="text-end">Access</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr class="{{ 'row-self' if user.id == current_user.id }} {{ 'row-inactive' if not user.is_active }}">
+                        <td>
+                            <div class="table-user">
+                                <span class="avatar avatar-sm {{ 'avatar-admin' if user.role == 'admin' }}">{{ user.full_name|initials }}</span>
+                                <div>
+                                    <strong class="table-strong">{{ user.full_name }} {% if user.id == current_user.id %}<span class="you-tag">You</span>{% endif %}</strong>
+                                    <small class="d-block text-muted-app">{{ user.email }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="table-strong">{{ user.student_id or '—' }}</span>
+                            <small class="d-block text-muted-app">{{ user.department or 'No department' }}</small>
+                        </td>
+                        <td>
+                            {% if user.id == current_user.id %}
+                            <span class="role-pill {{ 'role-admin' if user.role == 'admin' else 'role-student' }}"><i class="bi {{ 'bi-shield-lock' if user.role == 'admin' else 'bi-mortarboard' }}"></i>{{ user.role|capitalize }}</span>
+                            {% else %}
+                            <form method="post" action="{{ url_for('admin.change_role', user_id=user.id) }}" class="role-inline-form" data-auto-form>
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+                                <label class="visually-hidden" for="role{{ user.id }}">Role for {{ user.full_name }}</label>
+                                <select class="form-select form-select-sm" id="role{{ user.id }}" name="role" data-auto-submit>
+                                    <option value="student" {{ 'selected' if user.role == 'student' }}>Student</option>
+                                    <option value="admin" {{ 'selected' if user.role == 'admin' }}>Administrator</option>
+                                </select>
+                                <button type="submit" class="btn btn-light-soft btn-sm" aria-label="Save role for {{ user.full_name }}"><i class="bi bi-check2"></i></button>
+                            </form>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="table-strong">{{ user.created_at|format_date }}</span>
+                        </td>
+                        <td>
+                            {% if user.is_active %}
+                            <span class="status-badge badge-returned"><i class="bi bi-check-circle"></i>Active</span>
+                            {% else %}
+                            <span class="status-badge badge-rejected"><i class="bi bi-slash-circle"></i>Deactivated</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            {% if user.id == current_user.id %}
+                            <span class="text-muted-app small">Managed from account menu</span>
+                            {% else %}
+                            <form method="post" action="{{ url_for('admin.toggle_user', user_id=user.id) }}" class="d-inline-block">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+                                {% if user.is_active %}
+                                <button type="submit" class="btn btn-light-soft btn-sm text-danger-soft"
+                                        data-confirm="Deactivate {{ user.full_name }}’s account? They will be signed out and unable to sign in until reactivated."
+                                        data-confirm-title="Deactivate this account?"
+                                        data-confirm-button="Deactivate account">
+                                    <i class="bi bi-person-slash"></i>Deactivate
+                                </button>
+                                {% else %}
+                                <button type="submit" class="btn btn-light-soft btn-sm text-success-soft">
+                                    <i class="bi bi-person-check"></i>Reactivate
+                                </button>
+                                {% endif %}
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state border-0 mb-0">
+            <div class="empty-icon"><i class="bi bi-people"></i></div>
+            <h3>No accounts match those filters</h3>
+            <p>Try a different name, email or role, or reset the filters.</p>
+            <a href="{{ url_for('admin.users') }}" class="btn btn-brand"><i class="bi bi-arrow-counterclockwise"></i>Reset filters</a>
+        </div>
+        {% endif %}
+    </section>
+
+    {% if pagination.pages > 1 %}
+    <div class="mt-4" data-reveal>{{ pagination_nav(pagination) }}</div>
+    {% endif %}
+</div>
+{% endblock %}

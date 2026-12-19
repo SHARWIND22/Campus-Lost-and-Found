@@ -1,0 +1,146 @@
+﻿{% extends "base.html" %}
+{% from "partials/macros.html" import field_error with context %}
+{% block title %}Create student account{% endblock %}
+{% block body_class %}app-body auth-page{% endblock %}
+{% block main_class %}auth-shell{% endblock %}
+
+{% block content %}
+<div class="container app-container">
+    <div class="auth-card auth-card-register" data-reveal>
+        <section class="auth-visual" style="background-image: linear-gradient(180deg, rgba(7, 26, 58, .25) 0%, rgba(7, 26, 58, .86) 62%, rgba(7, 26, 58, .97) 100%), url('{{ url_for('static', filename='images/mite_background.jpg') }}');" aria-label="MITE campus">
+            <div class="auth-visual-top">
+                <span class="auth-logo-card">
+                    <img src="{{ url_for('static', filename='images/mite_logo.png') }}" alt="MITE — Invent Solutions logo" width="73" height="109">
+                </span>
+                <span class="auth-campus-pill"><i class="bi bi-geo-alt"></i> MITE Campus · Mangalore</span>
+            </div>
+            <div class="auth-visual-copy">
+                <span class="eyebrow eyebrow-glass"><i class="bi bi-people"></i> For MITE students</span>
+                <h2>Your campus community,<br>looking out for you.</h2>
+                <p>Join in under a minute. Report what you lost, post what you found and let smart matching connect the dots.</p>
+                <div class="auth-mini-grid">
+                    <div><i class="bi bi-journal-plus"></i><span><strong>Report</strong> lost &amp; found items</span></div>
+                    <div><i class="bi bi-stars"></i><span><strong>Discover</strong> AI-assisted matches</span></div>
+                    <div><i class="bi bi-patch-check"></i><span><strong>Claim</strong> with admin verification</span></div>
+                    <div><i class="bi bi-bell"></i><span><strong>Track</strong> every update</span></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="auth-form-panel">
+            <div class="auth-mobile-brand">
+                <span class="auth-logo-card"><img src="{{ url_for('static', filename='images/mite_logo.png') }}" alt="MITE logo" width="73" height="109"></span>
+                <div><strong>MITE Lost &amp; Found</strong><span>Campus Retrieval Network</span></div>
+            </div>
+            <span class="eyebrow"><i class="bi bi-person-plus"></i> Student registration</span>
+            <h1>Create your account</h1>
+            <p class="auth-subtitle">Use your college details so administrators can verify ownership claims quickly.</p>
+
+            {% if errors.get('form') %}
+            <div class="alert app-alert alert-danger mb-4"><span class="alert-icon"><i class="bi bi-exclamation-octagon-fill"></i></span><span class="alert-text">{{ errors.get('form') }}</span></div>
+            {% endif %}
+
+            <form method="post" action="{{ url_for('auth.register') }}" class="app-form" data-loading novalidate>
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <div class="row g-3">
+                    <div class="col-md-12">
+                        <div class="form-floating-app">
+                            <label for="fullName">Full name</label>
+                            <div class="input-icon-wrap">
+                                <i class="bi bi-person"></i>
+                                <input type="text" class="form-control {{ 'is-invalid' if errors.get('full_name') }}" id="fullName" name="full_name" value="{{ data.full_name }}" placeholder="e.g. Ananya Shetty" autocomplete="name" maxlength="80" required autofocus>
+                            </div>
+                            {{ field_error(errors, 'full_name') }}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-floating-app">
+                            <label for="regEmail">College email address</label>
+                            <div class="input-icon-wrap">
+                                <i class="bi bi-envelope"></i>
+                                <input type="email" class="form-control {{ 'is-invalid' if errors.get('email') }}" id="regEmail" name="email" value="{{ data.email }}" placeholder="you@mite.edu.in" autocomplete="email" maxlength="120" required>
+                            </div>
+                            {{ field_error(errors, 'email') }}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-floating-app">
+                            <label for="studentId">Student ID / USN</label>
+                            <div class="input-icon-wrap">
+                                <i class="bi bi-person-vcard"></i>
+                                <input type="text" class="form-control {{ 'is-invalid' if errors.get('student_id') }}" id="studentId" name="student_id" value="{{ data.student_id }}" placeholder="e.g. 4MT22CS001" autocomplete="off" maxlength="20" required>
+                            </div>
+                            {{ field_error(errors, 'student_id') }}
+                        </div>
+                    </div>
+                    <div class="col-md-7">
+                        <div class="form-floating-app">
+                            <label for="department">Department</label>
+                            <div class="input-icon-wrap">
+                                <i class="bi bi-building"></i>
+                                <select class="form-select {{ 'is-invalid' if errors.get('department') }}" id="department" name="department" required>
+                                    <option value="" disabled {{ 'selected' if not data.department }}>Choose your department</option>
+                                    {% for dept in departments %}
+                                    <option value="{{ dept }}" {{ 'selected' if data.department == dept }}>{{ dept }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            {{ field_error(errors, 'department') }}
+                        </div>
+                    </div>
+                    <div class="col-md-5">
+                        <div class="form-floating-app">
+                            <label for="phone">Phone <span class="optional-tag">Optional</span></label>
+                            <div class="input-icon-wrap">
+                                <i class="bi bi-telephone"></i>
+                                <input type="tel" class="form-control {{ 'is-invalid' if errors.get('phone') }}" id="phone" name="phone" value="{{ data.phone }}" placeholder="10-digit mobile" autocomplete="tel" maxlength="16">
+                            </div>
+                            {{ field_error(errors, 'phone') }}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-floating-app">
+                            <label for="regPassword">Create password</label>
+                            <div class="input-icon-wrap has-action">
+                                <i class="bi bi-lock"></i>
+                                <input type="password" class="form-control {{ 'is-invalid' if errors.get('password') }}" id="regPassword" name="password" placeholder="At least 8 characters" autocomplete="new-password" maxlength="128" required data-password-meter>
+                                <button type="button" class="input-action" data-toggle-password="#regPassword" aria-label="Show password"><i class="bi bi-eye"></i></button>
+                            </div>
+                            <div class="password-meter" data-password-meter-bar aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+                            {{ field_error(errors, 'password') }}
+                            <div class="field-hint mt-1">Mix uppercase, lowercase and a number.</div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-floating-app">
+                            <label for="confirmPassword">Confirm password</label>
+                            <div class="input-icon-wrap has-action">
+                                <i class="bi bi-shield-lock"></i>
+                                <input type="password" class="form-control {{ 'is-invalid' if errors.get('confirm_password') }}" id="confirmPassword" name="confirm_password" placeholder="Re-enter password" autocomplete="new-password" maxlength="128" required>
+                                <button type="button" class="input-action" data-toggle-password="#confirmPassword" aria-label="Show password"><i class="bi bi-eye"></i></button>
+                            </div>
+                            {{ field_error(errors, 'confirm_password') }}
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-check app-check {{ 'is-invalid' if errors.get('terms') }}">
+                            <input class="form-check-input" type="checkbox" name="terms" id="terms" value="1" {{ 'checked' if request.form.get('terms') }} required>
+                            <span class="form-check-label">I confirm that the details I provide are accurate and I will not submit false ownership claims.</span>
+                        </label>
+                        {{ field_error(errors, 'terms') }}
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-brand btn-lg w-100 btn-loading mt-4" data-loading-button>
+                    <span class="btn-label"><i class="bi bi-person-plus"></i>Create my student account</span>
+                    <span class="btn-spinner spinner-border spinner-border-sm" aria-hidden="true"></span>
+                </button>
+            </form>
+
+            <div class="auth-switch">
+                <span>Already have an account?</span>
+                <a href="{{ url_for('auth.login') }}">Sign in instead <i class="bi bi-arrow-right"></i></a>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

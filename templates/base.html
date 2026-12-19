@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="MITE Campus Lost & Found — report lost items, post found items, discover AI-assisted matches and submit ownership claims securely.">
+    <meta name="theme-color" content="#0b254d">
+    <title>{% block title %}Campus Lost & Found{% endblock %} · MITE Lost & Found</title>
+    <script>document.documentElement.classList.add('js');</script>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/mite_logo.png') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/font/bootstrap-icons.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/details.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}app-body{% endblock %}">
+<a class="skip-link" href="#main-content">Skip to main content</a>
+<div class="page-progress" id="pageProgress" aria-hidden="true"></div>
+
+<nav class="navbar navbar-expand-xl navbar-dark fixed-top app-navbar" id="appNavbar">
+    <div class="container app-container">
+        <a class="navbar-brand d-flex align-items-center gap-2" href="{{ url_for('main.index') }}" aria-label="MITE Lost and Found home">
+            <span class="brand-logo-wrap">
+                <img src="{{ url_for('static', filename='images/mite_logo.png') }}" alt="MITE — Invent Solutions logo" class="brand-logo" width="73" height="109">
+            </span>
+            <span class="brand-text">
+                <span class="brand-name">MITE <span>Lost &amp; Found</span></span>
+                <span class="brand-sub">Campus Retrieval Network</span>
+            </span>
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="mainNav">
+            {% if current_user %}
+                {% set ep = request.endpoint or '' %}
+                <ul class="navbar-nav mx-auto app-nav-links">
+                    {% if current_user.role == 'admin' %}
+                    <li class="nav-item"><a class="nav-link app-nav-link {{ 'active' if ep == 'admin.dashboard' }}" href="{{ url_for('admin.dashboard') }}"><i class="bi bi-grid-1x2"></i>Overview</a></li>
+                    <li class="nav-item"><a class="nav-link app-nav-link {{ 'active' if ep in ['admin.items', 'admin.edit_item'] }}" href="{{ url_for('admin.items') }}"><i class="bi bi-collection"></i>Items</a></li>
+                    <li class="nav-item"><a class="nav-link app-nav-link {{ 'active' if ep in ['admin.claims', 'admin.claim_detail'] }}" href="{{ url_for('admin.claims') }}"><i class="bi bi-shield-check"></i>Claims</a></li>
+                    <li class="nav-item"><a class="nav-link app-nav-link {{ 'active' if ep == 'admin.users' }}" href="{{ url_for('admin.users') }}"><i class="bi bi-people"></i>Students</a></li>
+                    <li class="nav-item"><a class="nav-link app-nav-link {{ 'active' if ep == 'admin.activity' }}" href="{{ url_for('admin.activity') }}"><i class="bi bi-activity"></i>Activity</a></li>
+                    {% else %}
+                    <li class="nav-item"><a class="nav-link app-nav-link {{ 'active' if ep == 'student.dashboard' }}" href="{{ url_for('student.dashboard') }}"><i class="bi bi-grid-1x2"></i>Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link app-nav-link {{ 'active' if ep in ['student.browse', 'student.item_details'] }}" href="{{ url_for('student.browse') }}"><i class="bi bi-compass"></i>Browse</a></li>
+                    <li class="nav-item"><a class="nav-link app-nav-link {{ 'active' if ep == 'student.report_item' and item_type is defined and item_type == 'lost' }}" href="{{ url_for('student.report_item', item_type='lost') }}"><i class="bi bi-search"></i>Report lost</a></li>
+                    <li class="nav-item"><a class="nav-link app-nav-link {{ 'active' if ep == 'student.report_item' and item_type is defined and item_type == 'found' }}" href="{{ url_for('student.report_item', item_type='found') }}"><i class="bi bi-hand-thumbs-up"></i>Report found</a></li>
+                    <li class="nav-item"><a class="nav-link app-nav-link {{ 'active' if ep == 'student.matches' }}" href="{{ url_for('student.matches') }}"><i class="bi bi-stars"></i>Matches</a></li>
+                    <li class="nav-item"><a class="nav-link app-nav-link {{ 'active' if ep in ['claims.claims_list', 'claims.claim_detail'] }}" href="{{ url_for('claims.claims_list') }}"><i class="bi bi-patch-check"></i>My claims</a></li>
+                    {% endif %}
+                </ul>
+
+                <div class="nav-actions d-flex align-items-center gap-2">
+                    <div class="dropdown">
+                        <button class="icon-btn position-relative" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-label="Open notifications, {{ unread_count }} unread">
+                            <i class="bi bi-bell"></i>
+                            {% if unread_count %}<span class="notify-count">{{ unread_count if unread_count < 10 else '9+' }}</span>{% endif %}
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end notification-dropdown">
+                            <div class="notification-head">
+                                <div>
+                                    <strong>Notifications</strong>
+                                    <span>{{ unread_count }} unread</span>
+                                </div>
+                                {% if unread_count %}
+                                <form method="post" action="{{ url_for('notifications.read_all') }}">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+                                    <button type="submit" class="btn-link-mini">Mark all read</button>
+                                </form>
+                                {% endif %}
+                            </div>
+                            <div class="notification-list">
+                                {% for note in nav_notifications %}
+                                <a class="notification-item {{ 'unread' if not note.is_read }}" href="{{ url_for('notifications.open_notification', notification_id=note.id) }}">
+                                    <span class="note-icon note-{{ note.type }}"><i class="bi {{ {'match': 'bi-stars', 'claim': 'bi-shield-check', 'status': 'bi-arrow-repeat', 'system': 'bi-info-circle'}.get(note.type, 'bi-bell') }}"></i></span>
+                                    <span class="note-copy">
+                                        <strong>{{ note.title }}</strong>
+                                        <span>{{ note.message|truncate(92, true, '…') }}</span>
+                                        <small>{{ note.created_at|time_ago }}</small>
+                                    </span>
+                                </a>
+                                {% else %}
+                                <div class="notification-empty">
+                                    <i class="bi bi-bell-slash"></i>
+                                    <p>No notifications yet. We’ll let you know when something needs your attention.</p>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            <a class="notification-footer" href="{{ url_for('notifications.index') }}">View all notifications <i class="bi bi-arrow-right"></i></a>
+                        </div>
+                    </div>
+
+                    <div class="dropdown">
+                        <button class="user-chip" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Open account menu">
+                            <span class="avatar avatar-sm">{{ current_user.full_name|initials }}</span>
+                            <span class="user-chip-copy">
+                                <strong>{{ current_user.full_name|first_name }}</strong>
+                                <small>{{ 'Administrator' if current_user.role == 'admin' else 'Student' }}</small>
+                            </span>
+                            <i class="bi bi-chevron-down"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end account-dropdown">
+                            <li class="account-summary">
+                                <span class="avatar">{{ current_user.full_name|initials }}</span>
+                                <div>
+                                    <strong>{{ current_user.full_name }}</strong>
+                                    <span>{{ current_user.email }}</span>
+                                </div>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            {% if current_user.role == 'admin' %}
+                            <li><a class="dropdown-item" href="{{ url_for('admin.dashboard') }}"><i class="bi bi-speedometer2"></i>Admin dashboard</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('admin.items') }}"><i class="bi bi-collection"></i>Manage items</a></li>
+                            {% else %}
+                            <li><a class="dropdown-item" href="{{ url_for('student.dashboard') }}"><i class="bi bi-speedometer2"></i>Dashboard</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('claims.claims_list') }}"><i class="bi bi-patch-check"></i>My claims</a></li>
+                            {% endif %}
+                            <li><a class="dropdown-item" href="{{ url_for('notifications.index') }}"><i class="bi bi-bell"></i>Notifications {% if unread_count %}<span class="badge rounded-pill text-bg-warning ms-auto">{{ unread_count }}</span>{% endif %}</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <form method="post" action="{{ url_for('auth.logout') }}">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right"></i>Sign out</button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            {% else %}
+                <div class="nav-actions guest-actions ms-auto">
+                    <a class="btn btn-ghost-light" href="{{ url_for('auth.login') }}"><i class="bi bi-box-arrow-in-right"></i>Sign in</a>
+                    <a class="btn btn-brand" href="{{ url_for('auth.register') }}"><i class="bi bi-person-plus"></i>Create account</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</nav>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flash-stack container app-container" aria-live="polite">
+        {% for category, message in messages %}
+        {% set cat = category if category in ['success', 'danger', 'warning', 'info'] else 'info' %}
+        <div class="alert app-alert alert-{{ cat }} alert-dismissible fade show" role="alert">
+            <span class="alert-icon"><i class="bi {{ {'success': 'bi-check-circle-fill', 'danger': 'bi-exclamation-octagon-fill', 'warning': 'bi-exclamation-triangle-fill', 'info': 'bi-info-circle-fill'}.get(cat) }}"></i></span>
+            <span class="alert-text">{{ message }}</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+{% endwith %}
+
+<main id="main-content" class="{% block main_class %}page-shell{% endblock %}">
+    {% block content %}{% endblock %}
+</main>
+
+{% block footer %}
+<footer class="site-footer">
+    <div class="container app-container">
+        <div class="row g-4 footer-grid">
+            <div class="col-lg-4">
+                <a class="footer-brand" href="{{ url_for('main.index') }}">
+                    <span class="brand-logo-wrap"><img src="{{ url_for('static', filename='images/mite_logo.png') }}" alt="MITE logo" class="brand-logo" width="73" height="109"></span>
+                    <span><strong>MITE Lost &amp; Found</strong><small>Mangalore Institute of Technology &amp; Engineering</small></span>
+                </a>
+                <p class="footer-copy">A smarter, safer way for the MITE community to reunite lost belongings with their owners — powered by transparent reporting and AI-assisted matching.</p>
+            </div>
+            <div class="col-6 col-lg-2">
+                <h4>Explore</h4>
+                <ul class="footer-links">
+                    <li><a href="{{ url_for('main.index') }}">Home</a></li>
+                    {% if current_user %}
+                    <li><a href="{{ url_for('student.browse') if current_user.role == 'student' else url_for('admin.items') }}">Browse items</a></li>
+                    <li><a href="{{ url_for('notifications.index') }}">Notifications</a></li>
+                    {% else %}
+                    <li><a href="{{ url_for('auth.login') }}">Sign in</a></li>
+                    <li><a href="{{ url_for('auth.register') }}">Register</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+            <div class="col-6 col-lg-3">
+                <h4>How it works</h4>
+                <ul class="footer-links">
+                    <li><span class="footer-step">01</span>Report a lost or found item</li>
+                    <li><span class="footer-step">02</span>Review AI-assisted potential matches</li>
+                    <li><span class="footer-step">03</span>Submit a claim for admin verification</li>
+                </ul>
+            </div>
+            <div class="col-lg-3">
+                <div class="footer-note">
+                    <i class="bi bi-shield-lock"></i>
+                    <div>
+                        <strong>Built for trust</strong>
+                        <p>Similarity scores only suggest a match — they never prove ownership. Every handover is verified by a campus administrator.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <span>© {{ current_year }} MITE Lost &amp; Found · Campus Retrieval Network</span>
+            <span><i class="bi bi-heart-pulse"></i> Reuniting belongings, one report at a time.</span>
+        </div>
+    </div>
+</footer>
+{% endblock %}
+
+<button type="button" class="back-to-top" id="backToTop" aria-label="Back to top"><i class="bi bi-arrow-up"></i></button>
+<div class="page-loader" id="pageLoader" aria-hidden="true">
+    <div class="loader-card">
+        <img src="{{ url_for('static', filename='images/mite_logo.png') }}" alt="" width="40" height="60">
+        <span class="loader-spinner"></span>
+    </div>
+</div>
+
+<div class="modal fade confirm-modal" id="confirmModal" tabindex="-1" aria-labelledby="confirmTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <div class="modal-body">
+                <div class="confirm-icon" id="confirmIcon"><i class="bi bi-question-lg"></i></div>
+                <h2 class="confirm-question" id="confirmTitle">Are you sure?</h2>
+                <p class="confirm-message" id="confirmMessage"></p>
+                <div class="confirm-actions">
+                    <button type="button" class="btn btn-light-soft" data-bs-dismiss="modal" id="confirmCancel">Cancel</button>
+                    <button type="button" class="btn btn-brand" id="confirmOk">Confirm</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

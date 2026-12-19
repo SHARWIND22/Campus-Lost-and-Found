@@ -1,0 +1,192 @@
+﻿{% extends "base.html" %}
+{% from "partials/macros.html" import status_badge with context %}
+{% block title %}Admin dashboard{% endblock %}
+
+{% block content %}
+<div class="container app-container">
+    <header class="page-head" data-reveal>
+        <div>
+            <span class="eyebrow eyebrow-orange"><i class="bi bi-shield-lock"></i> Administrator workspace</span>
+            <h1>Operations overview</h1>
+            <p>Live figures from the MITE lost &amp; found database — reports, students, matches and ownership claim decisions.</p>
+        </div>
+        <div class="page-head-actions">
+            <a href="{{ url_for('admin.claims', status='pending') }}" class="btn btn-brand"><i class="bi bi-shield-check"></i>Review pending claims {% if claim_stats.pending %}<span class="btn-badge">{{ claim_stats.pending }}</span>{% endif %}</a>
+            <a href="{{ url_for('admin.items') }}" class="btn btn-outline-brand"><i class="bi bi-collection"></i>Manage items</a>
+        </div>
+    </header>
+
+    <section class="admin-stat-grid" aria-label="Key statistics">
+        <article class="admin-stat card-lift" data-reveal style="--reveal-delay: 30ms;">
+            <span class="admin-stat-icon icon-blue"><i class="bi bi-people"></i></span>
+            <div class="admin-stat-copy"><span>Registered students</span><strong data-counter="{{ user_counts.students }}">0</strong><small>{{ user_counts.active_students }} active account{{ 's' if user_counts.active_students != 1 }}</small></div>
+        </article>
+        <article class="admin-stat card-lift" data-reveal style="--reveal-delay: 70ms;">
+            <span class="admin-stat-icon icon-orange"><i class="bi bi-search"></i></span>
+            <div class="admin-stat-copy"><span>Total lost items</span><strong data-counter="{{ item_stats.lost }}">0</strong><small>All lost reports</small></div>
+        </article>
+        <article class="admin-stat card-lift" data-reveal style="--reveal-delay: 110ms;">
+            <span class="admin-stat-icon icon-teal"><i class="bi bi-hand-thumbs-up"></i></span>
+            <div class="admin-stat-copy"><span>Total found items</span><strong data-counter="{{ item_stats.found }}">0</strong><small>All found reports</small></div>
+        </article>
+        <article class="admin-stat card-lift" data-reveal style="--reveal-delay: 150ms;">
+            <span class="admin-stat-icon icon-amber"><i class="bi bi-hourglass-split"></i></span>
+            <div class="admin-stat-copy"><span>Pending claims</span><strong data-counter="{{ claim_stats.pending }}">0</strong><small>Waiting for verification</small></div>
+        </article>
+        <article class="admin-stat card-lift" data-reveal style="--reveal-delay: 190ms;">
+            <span class="admin-stat-icon icon-green"><i class="bi bi-patch-check"></i></span>
+            <div class="admin-stat-copy"><span>Approved claims</span><strong data-counter="{{ claim_stats.approved }}">0</strong><small>{{ claim_stats.rejected }} rejected</small></div>
+        </article>
+        <article class="admin-stat card-lift" data-reveal style="--reveal-delay: 230ms;">
+            <span class="admin-stat-icon icon-purple"><i class="bi bi-box-seam"></i></span>
+            <div class="admin-stat-copy"><span>Returned items</span><strong data-counter="{{ item_stats.returned_found }}">0</strong><small>Verified handovers</small></div>
+        </article>
+    </section>
+
+    <div class="row g-4 mt-1">
+        <div class="col-xl-8">
+            <section class="panel-card chart-card h-100" data-reveal>
+                <div class="panel-head">
+                    <div>
+                        <h2><i class="bi bi-graph-up"></i>Reporting activity</h2>
+                        <p>Lost and found reports submitted over the last 14 days</p>
+                    </div>
+                    <span class="chart-legend"><span><i class="legend-dot dot-orange"></i>Lost</span><span><i class="legend-dot dot-blue"></i>Found</span></span>
+                </div>
+                <div class="chart-wrap chart-wrap-line"><canvas id="reportsChart" aria-label="Line chart of lost and found reports over the last 14 days" role="img"></canvas></div>
+            </section>
+        </div>
+        <div class="col-xl-4">
+            <section class="panel-card chart-card h-100" data-reveal style="--reveal-delay: 80ms;">
+                <div class="panel-head">
+                    <div>
+                        <h2><i class="bi bi-pie-chart"></i>Items by category</h2>
+                        <p>Active reports grouped by category</p>
+                    </div>
+                </div>
+                {% if charts.categories %}
+                <div class="chart-wrap chart-wrap-doughnut"><canvas id="categoriesChart" aria-label="Doughnut chart of items by category" role="img"></canvas></div>
+                {% else %}
+                <div class="inline-empty compact"><span class="empty-icon"><i class="bi bi-pie-chart"></i></span><div><h3>No items yet</h3><p>Category distribution will appear once reports are submitted.</p></div></div>
+                {% endif %}
+            </section>
+        </div>
+    </div>
+
+    <div class="row g-4 mt-1">
+        <div class="col-xl-4">
+            <section class="panel-card chart-card h-100" data-reveal>
+                <div class="panel-head">
+                    <div>
+                        <h2><i class="bi bi-shield-check"></i>Claims by status</h2>
+                        <p>Ownership claims reviewed to date</p>
+                    </div>
+                </div>
+                {% if claim_stats.total %}
+                <div class="chart-wrap chart-wrap-doughnut"><canvas id="claimsChart" aria-label="Doughnut chart of claims by status" role="img"></canvas></div>
+                {% else %}
+                <div class="inline-empty compact"><span class="empty-icon"><i class="bi bi-shield"></i></span><div><h3>No claims yet</h3><p>Claim outcomes will be visualised here.</p></div></div>
+                {% endif %}
+            </section>
+        </div>
+        <div class="col-xl-8">
+            <section class="panel-card h-100" data-reveal style="--reveal-delay: 80ms;">
+                <div class="panel-head">
+                    <div>
+                        <h2><i class="bi bi-inbox"></i>Pending claims</h2>
+                        <p>Oldest verification tasks appear first in the full queue</p>
+                    </div>
+                    <a href="{{ url_for('admin.claims', status='pending') }}" class="text-link">Open queue <i class="bi bi-arrow-right"></i></a>
+                </div>
+                {% if pending_claims %}
+                <div class="admin-list">
+                    {% for claim in pending_claims %}
+                    <a class="admin-list-row" href="{{ url_for('admin.claim_detail', claim_id=claim.id) }}">
+                        <span class="avatar avatar-sm avatar-soft">{{ claim.claimant_name|initials }}</span>
+                        <span class="admin-list-main">
+                            <strong>{{ claim.item_name }}</strong>
+                            <small><i class="bi bi-person"></i>{{ claim.claimant_name }}{% if claim.claimant_student_id %} · {{ claim.claimant_student_id }}{% endif %} · {{ claim.created_at|time_ago }}</small>
+                        </span>
+                        <span class="status-badge badge-pending"><i class="bi bi-hourglass-split"></i>Review</span>
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="inline-empty compact"><span class="empty-icon icon-green"><i class="bi bi-check2-all"></i></span><div><h3>Claim queue is clear</h3><p>No ownership claims are waiting for review.</p></div></div>
+                {% endif %}
+            </section>
+        </div>
+    </div>
+
+    <div class="row g-4 mt-1">
+        <div class="col-xl-7">
+            <section class="panel-card h-100" data-reveal>
+                <div class="panel-head">
+                    <div>
+                        <h2><i class="bi bi-clock-history"></i>Latest item reports</h2>
+                        <p>Newest submissions across lost and found</p>
+                    </div>
+                    <a href="{{ url_for('admin.items') }}" class="text-link">Manage all <i class="bi bi-arrow-right"></i></a>
+                </div>
+                {% if recent_items %}
+                <div class="admin-list">
+                    {% for item in recent_items %}
+                    <div class="admin-list-row static">
+                        <span class="mini-thumb {{ 'has-photo' if item.image_filename else 'placeholder-' ~ item.type }}">
+                            {% if item.image_filename %}
+                            <img src="{{ url_for('static', filename='uploads/' ~ item.image_filename) }}" alt="" loading="lazy">
+                            {% else %}
+                            <i class="bi {{ category_icons.get(item.category, 'bi-box-seam') }}"></i>
+                            {% endif %}
+                        </span>
+                        <span class="admin-list-main">
+                            <strong>{{ item.name }}</strong>
+                            <small><i class="bi bi-person"></i>{{ item.owner_name }} · {{ item.category }} · {{ item.created_at|time_ago }}</small>
+                        </span>
+                        {{ status_badge(item.status) }}
+                        <a href="{{ url_for('admin.edit_item', item_id=item.id) }}" class="icon-btn icon-btn-sm" aria-label="Edit {{ item.name }}"><i class="bi bi-pencil"></i></a>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="inline-empty compact"><span class="empty-icon"><i class="bi bi-inbox"></i></span><div><h3>No reports yet</h3><p>Submitted items will be listed here.</p></div></div>
+                {% endif %}
+            </section>
+        </div>
+        <div class="col-xl-5">
+            <section class="panel-card h-100" data-reveal style="--reveal-delay: 80ms;">
+                <div class="panel-head">
+                    <div>
+                        <h2><i class="bi bi-activity"></i>Recent activity</h2>
+                        <p>Audit trail of recent actions</p>
+                    </div>
+                    <a href="{{ url_for('admin.activity') }}" class="text-link">Full log <i class="bi bi-arrow-right"></i></a>
+                </div>
+                {% if activities %}
+                <div class="activity-feed">
+                    {% for activity in activities %}
+                    <div class="activity-item">
+                        <span class="activity-dot activity-{{ activity.entity_type or 'system' }}"><i class="bi {{ {'item': 'bi-box-seam', 'claim': 'bi-shield-check', 'user': 'bi-person'}.get(activity.entity_type, 'bi-activity') }}"></i></span>
+                        <div>
+                            <strong>{{ activity.action }}</strong>
+                            {% if activity.details %}<p>{{ activity.details }}</p>{% endif %}
+                            <small><i class="bi bi-person"></i>{{ activity.actor_name or 'System' }} · {{ activity.created_at|time_ago }}</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="inline-empty compact"><span class="empty-icon"><i class="bi bi-activity"></i></span><div><h3>No activity recorded</h3><p>Actions will appear here as users interact with the system.</p></div></div>
+                {% endif %}
+            </section>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script id="adminChartData" type="application/json">{{ charts|tojson }}</script>
+<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin-charts.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,166 @@
+﻿{% extends "base.html" %}
+{% from "partials/macros.html" import status_badge, pagination_nav with context %}
+{% block title %}Manage items{% endblock %}
+
+{% block content %}
+<div class="container app-container">
+    <header class="page-head" data-reveal>
+        <div>
+            <span class="eyebrow eyebrow-orange"><i class="bi bi-collection"></i> Report management</span>
+            <h1>Items &amp; reports</h1>
+            <p>Search every lost and found report, edit details, change report status or remove invalid submissions. Status changes notify the student who reported the item.</p>
+        </div>
+        <div class="page-head-actions">
+            <a href="{{ url_for('admin.claims') }}" class="btn btn-outline-brand"><i class="bi bi-shield-check"></i>Claims queue</a>
+        </div>
+    </header>
+
+    <section class="filter-card admin-filter-card" data-reveal>
+        <form method="get" action="{{ url_for('admin.items') }}" class="filter-form">
+            <div class="row g-3 align-items-end">
+                <div class="col-lg-4">
+                    <label class="filter-label" for="adminItemSearch">Search reports</label>
+                    <div class="filter-search">
+                        <i class="bi bi-search"></i>
+                        <input type="search" id="adminItemSearch" name="q" value="{{ filters.q }}" placeholder="Item name, description, colour, place…" maxlength="100" autocomplete="off">
+                    </div>
+                </div>
+                <div class="col-6 col-lg-2">
+                    <label class="filter-label" for="adminItemType">Type</label>
+                    <select class="form-select" id="adminItemType" name="type">
+                        <option value="">All types</option>
+                        <option value="lost" {{ 'selected' if filters.type == 'lost' }}>Lost</option>
+                        <option value="found" {{ 'selected' if filters.type == 'found' }}>Found</option>
+                    </select>
+                </div>
+                <div class="col-6 col-lg-2">
+                    <label class="filter-label" for="adminItemStatus">Status</label>
+                    <select class="form-select" id="adminItemStatus" name="status">
+                        <option value="">All statuses</option>
+                        {% for value, meta in status_meta.items() %}
+                        <option value="{{ value }}" {{ 'selected' if filters.status == value }}>{{ meta.label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-6 col-lg-2">
+                    <label class="filter-label" for="adminItemCategory">Category</label>
+                    <select class="form-select" id="adminItemCategory" name="category">
+                        <option value="">All categories</option>
+                        {% for category in categories %}
+                        <option value="{{ category }}" {{ 'selected' if filters.category == category }}>{{ category }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-6 col-lg-2">
+                    <label class="filter-label" for="adminItemSort">Sort</label>
+                    <select class="form-select" id="adminItemSort" name="sort">
+                        {% for value, label in sort_labels.items() %}
+                        <option value="{{ value }}" {{ 'selected' if filters.sort == value }}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="filter-footer">
+                <span class="filter-count"><i class="bi bi-collection"></i>{{ pagination.total }} report{{ 's' if pagination.total != 1 }} found</span>
+                <div class="d-flex gap-2">
+                    <a href="{{ url_for('admin.items') }}" class="btn btn-light-soft btn-sm"><i class="bi bi-arrow-counterclockwise"></i>Reset</a>
+                    <button type="submit" class="btn btn-brand btn-sm"><i class="bi bi-funnel"></i>Apply filters</button>
+                </div>
+            </div>
+        </form>
+    </section>
+
+    <section class="panel-card table-card" data-reveal>
+        {% if items %}
+        <div class="table-responsive">
+            <table class="table admin-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">Item</th>
+                        <th scope="col">Type</th>
+                        <th scope="col">Reporter</th>
+                        <th scope="col">Lost / found on</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                    <tr>
+                        <td>
+                            <div class="table-item">
+                                <span class="mini-thumb {{ 'has-photo' if item.image_filename else 'placeholder-' ~ item.type }}">
+                                    {% if item.image_filename %}
+                                    <img src="{{ url_for('static', filename='uploads/' ~ item.image_filename) }}" alt="" loading="lazy">
+                                    {% else %}
+                                    <i class="bi {{ category_icons.get(item.category, 'bi-box-seam') }}"></i>
+                                    {% endif %}
+                                </span>
+                                <div>
+                                    <a href="{{ url_for('student.item_details', item_id=item.id) }}" class="table-item-name">{{ item.name }}</a>
+                                    <small>#MITE-{{ '%04d'|format(item.id) }} · {{ item.category }} · {{ item.color }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="type-flag type-{{ item.type }} type-flag-inline">{{ item.type|capitalize }}</span>
+                            <small class="d-block text-muted-app mt-1">{{ item.location }}</small>
+                        </td>
+                        <td>
+                            <strong class="table-strong">{{ item.owner_name }}</strong>
+                            <small class="d-block text-muted-app">{{ item.owner_student_id or item.owner_email }}</small>
+                        </td>
+                        <td>
+                            <span class="table-strong">{{ item.event_date|format_date }}</span>
+                            <small class="d-block text-muted-app">Reported {{ item.created_at|time_ago }}</small>
+                        </td>
+                        <td>
+                            <div class="mb-2">{{ status_badge(item.status) }}</div>
+                            <form method="post" action="{{ url_for('admin.update_item_status', item_id=item.id) }}" class="status-inline-form" data-auto-form>
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+                                <label class="visually-hidden" for="status{{ item.id }}">Change status for {{ item.name }}</label>
+                                <select class="form-select form-select-sm" id="status{{ item.id }}" name="status" data-auto-submit>
+                                    {% for value, meta in status_meta.items() %}
+                                    <option value="{{ value }}" {{ 'selected' if item.status == value }}>{{ meta.label }}</option>
+                                    {% endfor %}
+                                </select>
+                                <button type="submit" class="btn btn-light-soft btn-sm" aria-label="Save status for {{ item.name }}"><i class="bi bi-check2"></i></button>
+                            </form>
+                        </td>
+                        <td class="text-end">
+                            <div class="table-actions">
+                                <a href="{{ url_for('student.item_details', item_id=item.id) }}" class="icon-btn icon-btn-sm" title="View report" aria-label="View {{ item.name }}"><i class="bi bi-eye"></i></a>
+                                <a href="{{ url_for('admin.edit_item', item_id=item.id, return_to=request.full_path.rstrip('?')) }}" class="icon-btn icon-btn-sm" title="Edit report" aria-label="Edit {{ item.name }}"><i class="bi bi-pencil"></i></a>
+                                <form method="post" action="{{ url_for('admin.delete_item', item_id=item.id) }}">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+                                    <button type="submit" class="icon-btn icon-btn-sm icon-btn-danger" title="Delete report" aria-label="Delete {{ item.name }}"
+                                            data-confirm="Delete “{{ item.name }}” permanently? Its ownership claims, match alerts and uploaded photo will also be removed. This cannot be undone."
+                                            data-confirm-title="Delete this report?"
+                                            data-confirm-button="Delete permanently">
+                                        <i class="bi bi-trash3"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state border-0 mb-0">
+            <div class="empty-icon"><i class="bi bi-inbox"></i></div>
+            <h3>No reports match those filters</h3>
+            <p>Try a different search term or reset the filters to see every report.</p>
+            <a href="{{ url_for('admin.items') }}" class="btn btn-brand"><i class="bi bi-arrow-counterclockwise"></i>Reset filters</a>
+        </div>
+        {% endif %}
+    </section>
+
+    {% if pagination.pages > 1 %}
+    <div class="mt-4" data-reveal>{{ pagination_nav(pagination) }}</div>
+    {% endif %}
+</div>
+{% endblock %}

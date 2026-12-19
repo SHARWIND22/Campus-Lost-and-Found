@@ -1,0 +1,257 @@
+﻿{% extends "base.html" %}
+{% from "partials/macros.html" import item_media, status_badge with context %}
+{% block title %}{{ item.name }}{% endblock %}
+
+{% block content %}
+<div class="container app-container">
+    <nav aria-label="breadcrumb" class="app-breadcrumb" data-reveal>
+        <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a href="{{ url_for('admin.dashboard') if is_admin else url_for('student.dashboard') }}">{{ 'Admin' if is_admin else 'Dashboard' }}</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('admin.items') if is_admin else url_for('student.browse') }}">{{ 'Manage items' if is_admin else 'Browse' }}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ item.name|truncate(42, true, '…') }}</li>
+        </ol>
+    </nav>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <section class="gallery-panel" data-reveal>
+                {{ item_media(item, 'item-media-large') }}
+                <div class="gallery-bar">
+                    <span><i class="bi bi-image"></i>{{ 'Photo provided by the reporter' if item.image_filename else 'No photo provided — category illustration shown' }}</span>
+                    {% if item.image_filename %}
+                    <button type="button" class="btn btn-ghost-dark btn-sm" data-image-preview><i class="bi bi-arrows-angle-expand"></i>Expand photo</button>
+                    {% endif %}
+                </div>
+            </section>
+
+            <section class="panel-card mt-4" data-reveal>
+                <div class="panel-head">
+                    <div>
+                        <h2><i class="bi bi-card-text"></i>Description</h2>
+                        <p>What the reporter shared about this item</p>
+                    </div>
+                </div>
+                <p class="detail-description">{{ item.description }}</p>
+
+                {% if can_view_private %}
+                <div class="private-details-box">
+                    <div class="private-details-head">
+                        <span><i class="bi bi-eye-slash"></i>Additional identifying details</span>
+                        <span class="private-tag">Private · visible to {{ 'you and administrators' if is_owner and not is_admin else 'administrators' }}</span>
+                    </div>
+                    {% if item.identifying_details %}
+                    <p class="mb-0">{{ item.identifying_details }}</p>
+                    {% else %}
+                    <p class="mb-0 text-muted-app">The reporter did not add any extra identifying details.</p>
+                    {% endif %}
+                </div>
+                {% else %}
+                <div class="private-details-box locked">
+                    <span class="private-lock"><i class="bi bi-lock"></i></span>
+                    <div>
+                        <strong>Some details are kept private</strong>
+                        <p class="mb-0">Additional identifying details are visible only to the reporter and campus administrators. If this found item is yours, submit a claim with specific evidence.</p>
+                    </div>
+                </div>
+                {% endif %}
+            </section>
+
+            {% if can_view_private %}
+            <section class="panel-card mt-4" data-reveal>
+                <div class="panel-head">
+                    <div>
+                        <h2><i class="bi bi-stars"></i>Potential matches</h2>
+                        <p>TF-IDF + cosine similarity suggestions for this report</p>
+                    </div>
+                    {% if not is_admin %}<a href="{{ url_for('student.matches') }}" class="text-link">All matches <i class="bi bi-arrow-right"></i></a>{% endif %}
+                </div>
+                {% if matches %}
+                <div class="detail-matches">
+                    {% for match in matches %}
+                    <a class="detail-match-card" href="{{ url_for('student.item_details', item_id=match.item.id) if not is_admin else url_for('admin.edit_item', item_id=match.item.id) }}">
+                        <span class="detail-match-media {{ 'placeholder-' ~ match.item.type if not match.item.image_filename }}">
+                            {% if match.item.image_filename %}
+                            <img src="{{ url_for('static', filename='uploads/' ~ match.item.image_filename) }}" alt="" loading="lazy">
+                            {% else %}
+                            <i class="bi {{ category_icons.get(match.item.category, 'bi-box-seam') }}"></i>
+                            {% endif %}
+                        </span>
+                        <span class="detail-match-body">
+                            <span class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                <span class="type-flag type-{{ match.item.type }} type-flag-inline">{{ match.item.type|capitalize }}</span>
+                                <strong>{{ match.item.name }}</strong>
+                            </span>
+                            <small><i class="bi bi-geo-alt"></i>{{ match.item.location }} · {{ match.item.event_date|format_date }}</small>
+                            <span class="signal-row">
+                                {% for signal in match.signals if signal.matched %}
+                                <span class="signal-chip matched"><i class="bi bi-check-lg"></i>{{ signal.label }}</span>
+                                {% endfor %}
+                            </span>
+                        </span>
+                        <span class="score-ring" style="--score: {{ match.percent }};" aria-label="{{ match.percent }} percent similar">
+                            <span><strong>{{ match.percent }}%</strong><small>similar</small></span>
+                        </span>
+                    </a>
+                    {% endfor %}
+                </div>
+                <p class="panel-disclaimer"><i class="bi bi-info-circle"></i>A similarity score highlights possible leads only — it does not prove ownership. Claims are verified by an administrator.</p>
+                {% else %}
+                <div class="inline-empty compact">
+                    <span class="empty-icon"><i class="bi bi-radar"></i></span>
+                    <div><h3>No strong potential matches yet</h3><p>As more students report items, new suggestions will appear here automatically.</p></div>
+                </div>
+                {% endif %}
+            </section>
+            {% endif %}
+        </div>
+
+        <div class="col-lg-5">
+            <div class="detail-side">
+                <section class="panel-card detail-card" data-reveal style="--reveal-delay: 80ms;">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                        <span class="type-flag type-{{ item.type }} type-flag-inline"><i class="bi {{ 'bi-arrow-up-right-circle' if item.type == 'lost' else 'bi-check2-circle' }}"></i>{{ 'Lost item' if item.type == 'lost' else 'Found item' }}</span>
+                        {{ status_badge(item.status) }}
+                    </div>
+                    <h1 class="detail-title">{{ item.name }}</h1>
+                    <p class="detail-subtitle"><i class="bi bi-tag"></i>{{ item.category }} · <i class="bi bi-palette"></i>{{ item.color }}</p>
+
+                    <dl class="detail-meta-list">
+                        <div>
+                            <dt><span><i class="bi bi-geo-alt"></i>{{ 'Last seen at' if item.type == 'lost' else 'Found at' }}</span></dt>
+                            <dd>{{ item.location }}</dd>
+                        </div>
+                        <div>
+                            <dt><span><i class="bi bi-calendar3"></i>{{ 'Date lost' if item.type == 'lost' else 'Date found' }}</span></dt>
+                            <dd>{{ item.event_date|format_date }}</dd>
+                        </div>
+                        <div>
+                            <dt><span><i class="bi bi-clock-history"></i>Reported on</span></dt>
+                            <dd>{{ item.created_at|format_datetime }}</dd>
+                        </div>
+                        <div>
+                            <dt><span><i class="bi bi-person"></i>Reported by</span></dt>
+                            <dd>
+                                {% if is_admin %}
+                                    {{ item.owner_name }}
+                                    {% if item.owner_student_id %}<small class="d-block text-muted-app">{{ item.owner_student_id }} · {{ item.owner_department or 'Department not set' }}</small>{% endif %}
+                                    <small class="d-block text-muted-app">{{ item.owner_email }}{% if item.owner_phone %} · {{ item.owner_phone }}{% endif %}</small>
+                                {% elif is_owner %}
+                                    You
+                                {% else %}
+                                    A MITE student
+                                {% endif %}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt><span><i class="bi bi-hash"></i>Report reference</span></dt>
+                            <dd>#MITE-{{ '%04d'|format(item.id) }}</dd>
+                        </div>
+                    </dl>
+
+                    {% if is_admin %}
+                    <div class="detail-owner-actions">
+                        <a href="{{ url_for('admin.edit_item', item_id=item.id, return_to=url_for('student.item_details', item_id=item.id)) }}" class="btn btn-brand w-100"><i class="bi bi-pencil-square"></i>Edit this report</a>
+                        <a href="{{ url_for('admin.items') }}" class="btn btn-light-soft w-100"><i class="bi bi-collection"></i>Back to item management</a>
+                    </div>
+                    {% elif is_owner %}
+                    <div class="owner-banner">
+                        <span><i class="bi bi-person-check"></i></span>
+                        <div><strong>This is your report</strong><p>You’re the only student who can see the private identifying details. We’ll notify you when something changes.</p></div>
+                    </div>
+                    {% endif %}
+                </section>
+
+                {% if item.type == 'found' and not is_owner and not is_admin %}
+                    {% if pending_claim %}
+                    <section class="panel-card claim-cta mt-4" id="claim" data-reveal style="--reveal-delay: 120ms;">
+                        <span class="claim-cta-icon icon-amber"><i class="bi bi-hourglass-split"></i></span>
+                        <h2>Your claim is being reviewed</h2>
+                        <p>You submitted an ownership claim for this item. A campus administrator will verify your evidence and notify you once a decision is made.</p>
+                        <a href="{{ url_for('claims.claim_detail', claim_id=pending_claim.id) }}" class="btn btn-brand w-100"><i class="bi bi-patch-check"></i>Track my claim</a>
+                    </section>
+                    {% elif can_claim %}
+                    <section class="panel-card claim-form-card mt-4" id="claim" data-reveal style="--reveal-delay: 120ms;">
+                        <div class="claim-form-head">
+                            <span class="claim-cta-icon icon-orange"><i class="bi bi-hand-index-thumb"></i></span>
+                            <div>
+                                <h2>Think this is yours?</h2>
+                                <p>Submit an ownership claim. Administrators compare your evidence before approving any handover.</p>
+                            </div>
+                        </div>
+                        <form method="post" action="{{ url_for('claims.submit_claim', item_id=item.id) }}" class="app-form" data-loading novalidate>
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                            <div class="form-floating-app">
+                                <label for="claimMessage">Why does this item belong to you? <span class="req">*</span></label>
+                                <textarea class="form-control" id="claimMessage" name="message" rows="4" minlength="15" maxlength="1500" placeholder="Describe the item and the circumstances of losing it. Include details only the owner would know." required></textarea>
+                                <div class="field-hint mt-1">15–1500 characters · kept private from other students</div>
+                            </div>
+                            <div class="form-floating-app">
+                                <label for="claimLostItem">Link one of your lost reports <span class="optional-tag">Optional</span></label>
+                                <div class="input-icon-wrap">
+                                    <i class="bi bi-link-45deg"></i>
+                                    <select class="form-select" id="claimLostItem" name="lost_item_id">
+                                        <option value="">Not linked to a lost report</option>
+                                        {% for lost in my_lost_items %}
+                                        <option value="{{ lost.id }}">{{ lost.name }} · {{ lost.event_date|format_date }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-floating-app">
+                                <label for="claimSupporting">Supporting information <span class="optional-tag">Optional</span></label>
+                                <textarea class="form-control" id="claimSupporting" name="supporting_info" rows="2" maxlength="1000" placeholder="e.g. a purchase receipt, photo of you with the item, or a witness’s name."></textarea>
+                                <div class="field-hint mt-1">Bring original proof to the campus lost &amp; found desk if requested.</div>
+                            </div>
+                            <button type="submit" class="btn btn-brand btn-lg w-100 btn-loading" data-loading-button>
+                                <span class="btn-label"><i class="bi bi-shield-check"></i>Submit ownership claim</span>
+                                <span class="btn-spinner spinner-border spinner-border-sm" aria-hidden="true"></span>
+                            </button>
+                        </form>
+                        <p class="claim-disclaimer"><i class="bi bi-info-circle"></i>Submitting a claim does not transfer ownership. False claims may be reported to the administration.</p>
+                    </section>
+                    {% elif item.status == 'returned' %}
+                    <section class="panel-card claim-cta mt-4" id="claim" data-reveal style="--reveal-delay: 120ms;">
+                        <span class="claim-cta-icon icon-green"><i class="bi bi-patch-check"></i></span>
+                        <h2>This item has been returned</h2>
+                        <p>An administrator has verified an ownership claim and marked this item as returned. It is no longer accepting new claims.</p>
+                    </section>
+                    {% else %}
+                    <section class="panel-card claim-cta mt-4" id="claim" data-reveal style="--reveal-delay: 120ms;">
+                        <span class="claim-cta-icon icon-grey"><i class="bi bi-archive"></i></span>
+                        <h2>Not accepting claims</h2>
+                        <p>This item is currently unavailable for ownership claims. Please browse other found items or contact the campus lost &amp; found desk.</p>
+                    </section>
+                    {% endif %}
+                {% endif %}
+
+                <section class="panel-card safety-panel mt-4" data-reveal style="--reveal-delay: 160ms;">
+                    <span class="safety-icon"><i class="bi bi-shield-check"></i></span>
+                    <div>
+                        <h2>Safe handovers only</h2>
+                        <p>Never share bank details, OTPs or money to claim an item. Approved handovers are coordinated through the campus lost &amp; found desk.</p>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if item.image_filename %}
+<div class="modal fade image-modal" id="imageModal" tabindex="-1" aria-labelledby="imageModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <span class="modal-eyebrow">{{ item.type|capitalize }} item · {{ item.category }}</span>
+                    <h2 class="modal-title" id="imageModalLabel">{{ item.name }}</h2>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close preview"></button>
+            </div>
+            <div class="modal-body">
+                <img src="{{ url_for('static', filename='uploads/' ~ item.image_filename) }}" alt="Full-size photograph of {{ item.name }}" data-modal-image>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

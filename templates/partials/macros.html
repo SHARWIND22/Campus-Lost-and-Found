@@ -1,0 +1,100 @@
+{% macro item_media(item, extra_class='') %}
+<div class="item-media {{ extra_class }}">
+    {% if item.image_filename %}
+    <img src="{{ url_for('static', filename='uploads/' ~ item.image_filename) }}" alt="Photograph of {{ item.name }}" class="item-photo" loading="lazy">
+    {% else %}
+    <div class="item-placeholder placeholder-{{ item.type }}" aria-hidden="true">
+        <span class="placeholder-glow"></span>
+        <i class="bi {{ category_icons.get(item.category, 'bi-box-seam') }}"></i>
+        <span>{{ item.category }}</span>
+    </div>
+    {% endif %}
+    <span class="type-flag type-{{ item.type }}">
+        <i class="bi {{ 'bi-arrow-up-right-circle' if item.type == 'lost' else 'bi-check2-circle' }}"></i>
+        {{ item.type|capitalize }}
+    </span>
+</div>
+{% endmacro %}
+
+{% macro status_badge(status) %}
+{% set meta = status_meta.get(status, status_meta.get('open')) %}
+<span class="status-badge {{ meta.badge }}"><i class="bi {{ meta.icon }}"></i>{{ meta.label }}</span>
+{% endmacro %}
+
+{% macro claim_status_badge(status) %}
+{% if status == 'approved' %}
+<span class="status-badge badge-returned"><i class="bi bi-patch-check"></i>Approved</span>
+{% elif status == 'rejected' %}
+<span class="status-badge badge-rejected"><i class="bi bi-x-circle"></i>Rejected</span>
+{% else %}
+<span class="status-badge badge-pending"><i class="bi bi-hourglass-split"></i>Pending review</span>
+{% endif %}
+{% endmacro %}
+
+{% macro item_card(item) %}
+<article class="item-card card-lift h-100" data-reveal>
+    <a href="{{ url_for('student.item_details', item_id=item.id) }}" class="item-media-link" aria-label="View details for {{ item.name }}">
+        {{ item_media(item) }}
+    </a>
+    <div class="item-card-body">
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+            <span class="category-pill"><i class="bi {{ category_icons.get(item.category, 'bi-box-seam') }}"></i>{{ item.category }}</span>
+            <span class="item-date"><i class="bi bi-calendar3"></i>{{ item.event_date|format_date }}</span>
+        </div>
+        <h3 class="item-title"><a href="{{ url_for('student.item_details', item_id=item.id) }}">{{ item.name }}</a></h3>
+        <p class="item-excerpt">{{ item.description|truncate(100, true, '…') }}</p>
+        <div class="item-meta-row">
+            <span><i class="bi bi-geo-alt"></i>{{ item.location }}</span>
+            <span><i class="bi bi-palette"></i>{{ item.color }}</span>
+        </div>
+        <div class="item-card-footer">
+            {{ status_badge(item.status) }}
+            <a href="{{ url_for('student.item_details', item_id=item.id) }}" class="text-link">View details <i class="bi bi-arrow-right"></i></a>
+        </div>
+    </div>
+</article>
+{% endmacro %}
+
+{% macro pagination_nav(pagination) %}
+{% if pagination.pages > 1 %}
+<nav class="pagination-wrap" aria-label="Pagination">
+    <ul class="pagination app-pagination mb-0">
+        <li class="page-item {{ 'disabled' if not pagination.has_prev }}">
+            <a class="page-link" href="{{ pagination.prev_url or '#' }}" aria-label="Previous page"><i class="bi bi-chevron-left"></i></a>
+        </li>
+        {% for number in pagination.numbers %}
+            {% if number is none %}
+            <li class="page-item disabled"><span class="page-link">…</span></li>
+            {% else %}
+            <li class="page-item {{ 'active' if number == pagination.page }}">
+                <a class="page-link" href="{{ pagination.page_urls[number] }}" {% if number == pagination.page %}aria-current="page"{% endif %}>{{ number }}</a>
+            </li>
+            {% endif %}
+        {% endfor %}
+        <li class="page-item {{ 'disabled' if not pagination.has_next }}">
+            <a class="page-link" href="{{ pagination.next_url or '#' }}" aria-label="Next page"><i class="bi bi-chevron-right"></i></a>
+        </li>
+    </ul>
+    <span class="pagination-info">Showing {{ pagination.start }}–{{ pagination.end }} of {{ pagination.total }}</span>
+</nav>
+{% elif pagination.total > 0 %}
+<p class="pagination-single mb-0">Showing all {{ pagination.total }} result{{ 's' if pagination.total != 1 }}.</p>
+{% endif %}
+{% endmacro %}
+
+{% macro empty_state(icon, title, text, link_url=None, link_label=None, link_icon='bi-arrow-right') %}
+<div class="empty-state" data-reveal>
+    <div class="empty-icon"><i class="bi {{ icon }}"></i></div>
+    <h3>{{ title }}</h3>
+    <p>{{ text }}</p>
+    {% if link_url and link_label %}
+    <a href="{{ link_url }}" class="btn btn-brand"><i class="bi {{ link_icon }}"></i>{{ link_label }}</a>
+    {% endif %}
+</div>
+{% endmacro %}
+
+{% macro field_error(errors, field) %}
+{% if errors.get(field) %}
+<div class="invalid-feedback d-block"><i class="bi bi-exclamation-circle me-1"></i>{{ errors.get(field) }}</div>
+{% endif %}
+{% endmacro %}

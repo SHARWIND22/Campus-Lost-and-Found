@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block body_class %}app-body auth-page{% endblock %}
+{% block main_class %}auth-shell{% endblock %}
+
+{% block content %}
+<div class="container app-container">
+    <div class="auth-card" data-reveal>
+        <section class="auth-visual" style="background-image: linear-gradient(180deg, rgba(7, 26, 58, .28) 0%, rgba(7, 26, 58, .86) 62%, rgba(7, 26, 58, .97) 100%), url('{{ url_for('static', filename='images/mite_background.jpg') }}');" aria-label="MITE campus">
+            <div class="auth-visual-top">
+                <span class="auth-logo-card">
+                    <img src="{{ url_for('static', filename='images/mite_logo.png') }}" alt="MITE — Invent Solutions logo" width="73" height="109">
+                </span>
+                <span class="auth-campus-pill"><i class="bi bi-geo-alt"></i> MITE Campus · Mangalore</span>
+            </div>
+            <div class="auth-visual-copy">
+                <span class="eyebrow eyebrow-glass"><i class="bi bi-shield-check"></i> Campus Retrieval Network</span>
+                <h2>Reuniting belongings,<br>one report at a time.</h2>
+                <p>Sign in to report items, review AI-assisted matches and track your ownership claims securely.</p>
+                <ul class="auth-points">
+                    <li><i class="bi bi-check2-circle"></i> Encrypted password storage</li>
+                    <li><i class="bi bi-check2-circle"></i> Private claim evidence</li>
+                    <li><i class="bi bi-check2-circle"></i> Real-time in-app notifications</li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="auth-form-panel">
+            <div class="auth-mobile-brand">
+                <span class="auth-logo-card"><img src="{{ url_for('static', filename='images/mite_logo.png') }}" alt="MITE logo" width="73" height="109"></span>
+                <div><strong>MITE Lost &amp; Found</strong><span>Campus Retrieval Network</span></div>
+            </div>
+            <span class="eyebrow"><i class="bi bi-box-arrow-in-right"></i> Welcome back</span>
+            <h1>Sign in to your account</h1>
+            <p class="auth-subtitle">Students and administrators use the same secure sign-in.</p>
+
+            <form method="post" action="{{ url_for('auth.login') }}" class="app-form" data-loading novalidate>
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="next" value="{{ next_url }}">
+                <div class="form-floating-app">
+                    <label for="loginEmail">Email address</label>
+                    <div class="input-icon-wrap">
+                        <i class="bi bi-envelope"></i>
+                        <input type="email" class="form-control" id="loginEmail" name="email" value="{{ email }}" placeholder="you@mite.edu.in" autocomplete="email" maxlength="120" required autofocus>
+                    </div>
+                </div>
+                <div class="form-floating-app">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <label for="loginPassword">Password</label>
+                        <span class="field-hint">Minimum 8 characters</span>
+                    </div>
+                    <div class="input-icon-wrap has-action">
+                        <i class="bi bi-lock"></i>
+                        <input type="password" class="form-control" id="loginPassword" name="password" placeholder="Enter your password" autocomplete="current-password" maxlength="128" required>
+                        <button type="button" class="input-action" data-toggle-password="#loginPassword" aria-label="Show password"><i class="bi bi-eye"></i></button>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-brand btn-lg w-100 btn-loading" data-loading-button>
+                    <span class="btn-label"><i class="bi bi-box-arrow-in-right"></i>Sign in securely</span>
+                    <span class="btn-spinner spinner-border spinner-border-sm" aria-hidden="true"></span>
+                </button>
+            </form>
+
+            <div class="auth-switch">
+                <span>New to MITE Lost &amp; Found?</span>
+                <a href="{{ url_for('auth.register') }}">Create a student account <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <div class="auth-security-note">
+                <i class="bi bi-shield-lock"></i>
+                <span>Your password is hashed before storage and is never shown to administrators.</span>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

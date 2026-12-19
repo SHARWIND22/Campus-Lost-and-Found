@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container app-container">
+    <section class="error-state" data-reveal>
+        <div class="error-visual">
+            <span class="error-code">{{ code }}</span>
+            <span class="error-icon">
+                <i class="bi {{ {'400': 'bi-exclamation-diamond', '403': 'bi-shield-lock', '404': 'bi-compass', '413': 'bi-cloud-slash', '500': 'bi-tools'}.get(code, 'bi-exclamation-triangle') }}"></i>
+            </span>
+        </div>
+        <span class="eyebrow"><i class="bi bi-hexagon"></i> MITE Lost &amp; Found</span>
+        <h1>{{ title }}</h1>
+        <p>{{ message }}</p>
+        <div class="error-actions">
+            {% if current_user %}
+            <a href="{{ url_for('admin.dashboard') if current_user.role == 'admin' else url_for('student.dashboard') }}" class="btn btn-brand btn-lg"><i class="bi bi-grid-1x2"></i>Go to dashboard</a>
+            {% else %}
+            <a href="{{ url_for('main.index') }}" class="btn btn-brand btn-lg"><i class="bi bi-house"></i>Back to home</a>
+            {% endif %}
+            {% if code == 403 and current_user %}
+            <a href="{{ url_for('main.index') }}" class="btn btn-light-soft btn-lg"><i class="bi bi-arrow-left"></i>Return home</a>
+            {% elif code != 403 %}
+            <a href="{{ url_for('auth.login') if not current_user else url_for('main.index') }}" class="btn btn-light-soft btn-lg"><i class="bi bi-arrow-left"></i>{{ 'Sign in' if not current_user else 'Return home' }}</a>
+            {% endif %}
+        </div>
+    </section>
+</div>
+{% endblock %}

@@ -1,0 +1,146 @@
+﻿{% extends "base.html" %}
+{% from "partials/macros.html" import claim_status_badge, status_badge with context %}
+{% block title %}Claim #{{ claim.id }}{% endblock %}
+
+{% block content %}
+<div class="container app-container">
+    <nav aria-label="breadcrumb" class="app-breadcrumb" data-reveal>
+        <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a href="{{ url_for('student.dashboard') }}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('claims.claims_list') }}">My claims</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Claim #{{ claim.id }}</li>
+        </ol>
+    </nav>
+
+    <header class="page-head compact" data-reveal>
+        <div>
+            <span class="eyebrow eyebrow-blue"><i class="bi bi-patch-check"></i>Claim #MITE-C{{ '%04d'|format(claim.id) }}</span>
+            <h1>{{ claim.item_name }}</h1>
+            <p>Submitted {{ claim.created_at|format_datetime }} · {{ claim_status_badge(claim.status) }}</p>
+        </div>
+        <div class="page-head-actions">
+            <a href="{{ url_for('student.item_details', item_id=claim.item_id) }}" class="btn btn-outline-brand"><i class="bi bi-box-arrow-up-right"></i>View found item</a>
+        </div>
+    </header>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <section class="panel-card" data-reveal>
+                <div class="panel-head">
+                    <div>
+                        <h2><i class="bi bi-chat-left-text"></i>Your evidence</h2>
+                        <p>Only you and campus administrators can read this information</p>
+                    </div>
+                    <span class="private-tag"><i class="bi bi-lock"></i>Private</span>
+                </div>
+                <div class="evidence-block">
+                    <h3>Why this item belongs to you</h3>
+                    <p>{{ claim.message }}</p>
+                </div>
+                <div class="evidence-block">
+                    <h3>Supporting information</h3>
+                    {% if claim.supporting_info %}
+                    <p>{{ claim.supporting_info }}</p>
+                    {% else %}
+                    <p class="text-muted-app mb-0">No supporting information was added.</p>
+                    {% endif %}
+                </div>
+                {% if claim.lost_item_id %}
+                <div class="linked-lost-card">
+                    <span class="linked-lost-icon"><i class="bi bi-link-45deg"></i></span>
+                    <div>
+                        <span class="match-own-label">Linked lost report</span>
+                        <strong>{{ claim.lost_item_name }}</strong>
+                        <p><i class="bi bi-geo-alt"></i>{{ claim.lost_item_location }} · <i class="bi bi-calendar3"></i>{{ claim.lost_item_date|format_date }} · {{ claim.lost_item_status|replace('_', ' ')|title }}</p>
+                    </div>
+                </div>
+                {% endif %}
+            </section>
+
+            <section class="panel-card mt-4" data-reveal>
+                <div class="panel-head">
+                    <div>
+                        <h2><i class="bi bi-clock-history"></i>Review timeline</h2>
+                        <p>Every step of your claim’s journey</p>
+                    </div>
+                </div>
+                <div class="claim-timeline">
+                    <div class="timeline-item done">
+                        <span class="timeline-dot"><i class="bi bi-send-check"></i></span>
+                        <div>
+                            <strong>Claim submitted</strong>
+                            <span>{{ claim.created_at|format_datetime }}</span>
+                            <p>You submitted an ownership claim for “{{ claim.item_name }}”.</p>
+                        </div>
+                    </div>
+                    <div class="timeline-item {{ 'done' if claim.status != 'pending' else 'current' }} {{ 'rejected' if claim.status == 'rejected' }}">
+                        <span class="timeline-dot"><i class="bi {{ 'bi-shield-check' if claim.status != 'pending' else 'bi-hourglass-split' }}"></i></span>
+                        <div>
+                            <strong>{{ 'Reviewed by ' ~ (claim.reviewer_name or 'an administrator') if claim.status != 'pending' else 'Awaiting administrator review' }}</strong>
+                            <span>{{ claim.reviewed_at|format_datetime if claim.reviewed_at else 'In the verification queue' }}</span>
+                            {% if claim.status == 'pending' %}
+                            <p>A campus administrator will compare your evidence with the found item report. You’ll be notified as soon as a decision is made.</p>
+                            {% else %}
+                            <p>{{ 'Your ownership was verified. Please collect the item from the campus lost & found desk and carry your student ID.' if claim.status == 'approved' else 'The claim was not approved. See the reviewer’s note below for details.' }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% if claim.status != 'pending' %}
+                    <div class="timeline-item done {{ 'rejected' if claim.status == 'rejected' }}">
+                        <span class="timeline-dot"><i class="bi {{ 'bi-patch-check' if claim.status == 'approved' else 'bi-x-circle' }}"></i></span>
+                        <div>
+                            <strong>{{ 'Item marked as returned' if claim.status == 'approved' else 'Claim closed' }}</strong>
+                            <span>{{ claim.reviewed_at|format_datetime }}</span>
+                            <p>{{ 'The found item is no longer open for matching or further claims.' if claim.status == 'approved' else 'You may submit a new claim if you find additional evidence, provided the item is still available.' }}</p>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+                {% if claim.status != 'pending' %}
+                <div class="reviewer-note {{ 'approved' if claim.status == 'approved' else 'rejected' }}">
+                    <span><i class="bi bi-chat-quote"></i></span>
+                    <div>
+                        <strong>Note from {{ claim.reviewer_name or 'the administrator' }}</strong>
+                        <p class="mb-0">{{ claim.admin_note or 'No additional note was provided.' }}</p>
+                    </div>
+                </div>
+                {% endif %}
+            </section>
+        </div>
+
+        <div class="col-lg-4">
+            <section class="panel-card detail-card" data-reveal style="--reveal-delay: 80ms;">
+                <div class="panel-head">
+                    <div>
+                        <h2><i class="bi bi-box-seam"></i>Found item</h2>
+                        <p>Report #MITE-{{ '%04d'|format(claim.item_id) }}</p>
+                    </div>
+                </div>
+                <div class="claim-item-media {{ 'placeholder-found' if not claim.item_image }}">
+                    {% if claim.item_image %}
+                    <img src="{{ url_for('static', filename='uploads/' ~ claim.item_image) }}" alt="Photo of {{ claim.item_name }}">
+                    {% else %}
+                    <i class="bi {{ category_icons.get(claim.item_category, 'bi-box-seam') }}"></i>
+                    {% endif %}
+                </div>
+                <h3 class="claim-item-title">{{ claim.item_name }}</h3>
+                <p class="detail-subtitle mb-3"><i class="bi bi-tag"></i>{{ claim.item_category }} · <i class="bi bi-palette"></i>{{ claim.item_color }}</p>
+                <dl class="detail-meta-list compact">
+                    <div><dt><span><i class="bi bi-geo-alt"></i>Found at</span></dt><dd>{{ claim.item_location }}</dd></div>
+                    <div><dt><span><i class="bi bi-calendar3"></i>Date found</span></dt><dd>{{ claim.item_event_date|format_date }}</dd></div>
+                    <div><dt><span><i class="bi bi-broadcast"></i>Item status</span></dt><dd>{{ status_badge(claim.item_status) }}</dd></div>
+                </dl>
+                <a href="{{ url_for('student.item_details', item_id=claim.item_id) }}" class="btn btn-light-soft w-100 mt-2"><i class="bi bi-box-arrow-up-right"></i>Open item report</a>
+            </section>
+
+            <section class="panel-card safety-panel mt-4" data-reveal style="--reveal-delay: 120ms;">
+                <span class="safety-icon"><i class="bi bi-shield-check"></i></span>
+                <div>
+                    <h2>Collection reminder</h2>
+                    <p>If your claim is approved, collect the item from the campus lost &amp; found desk with your student ID. Never pay anyone to return an item.</p>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+{% endblock %}

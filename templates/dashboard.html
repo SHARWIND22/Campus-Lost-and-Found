@@ -1,0 +1,225 @@
+﻿{% extends "base.html" %}
+{% from "partials/macros.html" import item_card, status_badge with context %}
+{% block title %}Student dashboard{% endblock %}
+
+{% block content %}
+<div class="container app-container">
+    <header class="page-head" data-reveal>
+        <div>
+            <span class="eyebrow"><i class="bi bi-grid-1x2"></i> Student dashboard</span>
+            <h1>{{ greeting }}, {{ current_user.full_name|first_name }} <span class="wave">👋</span></h1>
+            <p>Here’s what’s happening on the MITE lost &amp; found board right now.</p>
+        </div>
+        <div class="page-head-actions">
+            <a href="{{ url_for('student.report_item', item_type='lost') }}" class="btn btn-brand"><i class="bi bi-search"></i>Report lost item</a>
+            <a href="{{ url_for('student.report_item', item_type='found') }}" class="btn btn-outline-brand"><i class="bi bi-hand-thumbs-up"></i>Report found item</a>
+        </div>
+    </header>
+
+    <section class="stat-grid" aria-label="Lost and found statistics">
+        <article class="stat-card stat-orange card-lift" data-reveal style="--reveal-delay: 40ms;">
+            <div class="stat-top">
+                <span class="stat-icon"><i class="bi bi-search"></i></span>
+                <span class="stat-tag">Lost on campus</span>
+            </div>
+            <div class="stat-value" data-counter="{{ item_stats.lost }}">0</div>
+            <h2>Total lost items</h2>
+            <p>{{ item_stats.open }} open report{{ 's' if item_stats.open != 1 }} across lost &amp; found</p>
+        </article>
+        <article class="stat-card stat-blue card-lift" data-reveal style="--reveal-delay: 100ms;">
+            <div class="stat-top">
+                <span class="stat-icon"><i class="bi bi-hand-thumbs-up"></i></span>
+                <span class="stat-tag">Waiting for owners</span>
+            </div>
+            <div class="stat-value" data-counter="{{ item_stats.found }}">0</div>
+            <h2>Total found items</h2>
+            <p>Good samaritans on campus are helping out</p>
+        </article>
+        <article class="stat-card stat-purple card-lift" data-reveal style="--reveal-delay: 160ms;">
+            <div class="stat-top">
+                <span class="stat-icon"><i class="bi bi-stars"></i></span>
+                <span class="stat-tag">AI-assisted</span>
+            </div>
+            <div class="stat-value" data-counter="{{ potential_count }}">0</div>
+            <h2>Potential matches</h2>
+            <p>Suggestions for your open reports — not proof of ownership</p>
+        </article>
+        <article class="stat-card stat-green card-lift" data-reveal style="--reveal-delay: 220ms;">
+            <div class="stat-top">
+                <span class="stat-icon"><i class="bi bi-patch-check"></i></span>
+                <span class="stat-tag">Verified handovers</span>
+            </div>
+            <div class="stat-value" data-counter="{{ claim_stats.approved }}">0</div>
+            <h2>Returned items</h2>
+            <p>Ownership claims approved by campus administrators</p>
+        </article>
+    </section>
+
+    <div class="row g-4 dashboard-grid">
+        <div class="col-xl-8">
+            <section class="panel-card" data-reveal>
+                <div class="panel-head">
+                    <div>
+                        <h2><i class="bi bi-journal-text"></i>Your reports</h2>
+                        <p>Lost and found items you’ve submitted</p>
+                    </div>
+                    <a href="{{ url_for('student.browse', mine=1) }}" class="text-link">View all <i class="bi bi-arrow-right"></i></a>
+                </div>
+                {% if my_items %}
+                <div class="report-list">
+                    {% for item in my_items %}
+                    <a class="report-row" href="{{ url_for('student.item_details', item_id=item.id) }}">
+                        <span class="mini-thumb {{ 'has-photo' if item.image_filename else 'placeholder-' ~ item.type }}">
+                            {% if item.image_filename %}
+                            <img src="{{ url_for('static', filename='uploads/' ~ item.image_filename) }}" alt="" loading="lazy">
+                            {% else %}
+                            <i class="bi {{ category_icons.get(item.category, 'bi-box-seam') }}"></i>
+                            {% endif %}
+                        </span>
+                        <span class="report-main">
+                            <strong>{{ item.name }}</strong>
+                            <small><i class="bi bi-tag"></i>{{ item.category }} · <i class="bi bi-geo-alt"></i>{{ item.location }} · {{ item.event_date|format_date }}</small>
+                        </span>
+                        <span class="report-side">
+                            {{ status_badge(item.status) }}
+                            <i class="bi bi-chevron-right"></i>
+                        </span>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="inline-empty">
+                    <span class="empty-icon"><i class="bi bi-journal-plus"></i></span>
+                    <div>
+                        <h3>You haven’t reported anything yet</h3>
+                        <p>Start with a lost item — matching begins the moment you submit.</p>
+                    </div>
+                    <a href="{{ url_for('student.report_item', item_type='lost') }}" class="btn btn-brand btn-sm"><i class="bi bi-plus-lg"></i>Report lost</a>
+                </div>
+                {% endif %}
+            </section>
+
+            <section class="panel-card mt-4" data-reveal>
+                <div class="panel-head">
+                    <div>
+                        <h2><i class="bi bi-clock-history"></i>Recently reported on campus</h2>
+                        <p>The latest lost and found reports from students</p>
+                    </div>
+                    <a href="{{ url_for('student.browse') }}" class="text-link">Browse all <i class="bi bi-arrow-right"></i></a>
+                </div>
+                {% if recent_items %}
+                <div class="row g-3">
+                    {% for item in recent_items[:4] %}
+                    <div class="col-md-6">
+                        {{ item_card(item) }}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="inline-empty">
+                    <span class="empty-icon"><i class="bi bi-inbox"></i></span>
+                    <div><h3>The board is empty right now</h3><p>Be the first to report a lost or found item.</p></div>
+                </div>
+                {% endif %}
+            </section>
+        </div>
+
+        <div class="col-xl-4">
+            <section class="panel-card quick-panel" data-reveal style="--reveal-delay: 80ms;">
+                <div class="panel-head">
+                    <div>
+                        <h2><i class="bi bi-lightning-charge"></i>Quick actions</h2>
+                        <p>Everything you need, one tap away</p>
+                    </div>
+                </div>
+                <div class="quick-grid">
+                    <a class="quick-action qa-orange" href="{{ url_for('student.report_item', item_type='lost') }}">
+                        <span><i class="bi bi-search"></i></span>
+                        <strong>Report lost</strong>
+                        <small>I misplaced something</small>
+                    </a>
+                    <a class="quick-action qa-teal" href="{{ url_for('student.report_item', item_type='found') }}">
+                        <span><i class="bi bi-hand-thumbs-up"></i></span>
+                        <strong>Report found</strong>
+                        <small>I picked something up</small>
+                    </a>
+                    <a class="quick-action qa-blue" href="{{ url_for('student.browse') }}">
+                        <span><i class="bi bi-compass"></i></span>
+                        <strong>Browse board</strong>
+                        <small>Search &amp; filter items</small>
+                    </a>
+                    <a class="quick-action qa-purple" href="{{ url_for('student.matches') }}">
+                        <span><i class="bi bi-stars"></i></span>
+                        <strong>View matches</strong>
+                        <small>{{ potential_count }} potential match{{ 'es' if potential_count != 1 }}</small>
+                    </a>
+                </div>
+            </section>
+
+            <section class="panel-card mt-4" data-reveal style="--reveal-delay: 120ms;">
+                <div class="panel-head">
+                    <div>
+                        <h2><i class="bi bi-stars"></i>Match preview</h2>
+                        <p>Top suggestions for your reports</p>
+                    </div>
+                    <a href="{{ url_for('student.matches') }}" class="text-link">All matches <i class="bi bi-arrow-right"></i></a>
+                </div>
+                {% if match_groups %}
+                    {% for group in match_groups[:1] %}
+                    <div class="match-preview-block">
+                        <span class="match-own-label">Your {{ group.item.type }} report</span>
+                        <strong class="match-own-name">{{ group.item.name }}</strong>
+                        {% for match in group.matches[:2] %}
+                        <a class="mini-match" href="{{ url_for('student.item_details', item_id=match.item.id) }}">
+                            <span class="mini-match-icon"><i class="bi {{ category_icons.get(match.item.category, 'bi-box-seam') }}"></i></span>
+                            <span class="mini-match-copy">
+                                <strong>{{ match.item.name }}</strong>
+                                <span>{{ match.item.category }} · {{ match.item.location }}</span>
+                                <span class="score-track"><span style="width: {{ match.percent }}%;"></span></span>
+                            </span>
+                            <span class="score-pill">{{ match.percent }}%</span>
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+                    <p class="panel-disclaimer"><i class="bi bi-info-circle"></i>Similarity suggests a lead only. Ownership is confirmed through claim verification.</p>
+                {% else %}
+                    <div class="inline-empty compact">
+                        <span class="empty-icon"><i class="bi bi-radar"></i></span>
+                        <div><h3>No matches yet</h3><p>Report an item or check back as new reports arrive.</p></div>
+                    </div>
+                {% endif %}
+            </section>
+
+            <section class="panel-card mt-4" data-reveal style="--reveal-delay: 160ms;">
+                <div class="panel-head">
+                    <div>
+                        <h2><i class="bi bi-bell"></i>Latest notifications</h2>
+                        <p>{{ unread_count }} unread update{{ 's' if unread_count != 1 }}</p>
+                    </div>
+                    <a href="{{ url_for('notifications.index') }}" class="text-link">View all <i class="bi bi-arrow-right"></i></a>
+                </div>
+                {% if notifications %}
+                <div class="dash-notes">
+                    {% for note in notifications %}
+                    <a class="dash-note {{ 'unread' if not note.is_read }}" href="{{ url_for('notifications.open_notification', notification_id=note.id) }}">
+                        <span class="note-icon note-{{ note.type }}"><i class="bi {{ {'match': 'bi-stars', 'claim': 'bi-shield-check', 'status': 'bi-arrow-repeat', 'system': 'bi-info-circle'}.get(note.type, 'bi-bell') }}"></i></span>
+                        <span>
+                            <strong>{{ note.title }}</strong>
+                            <small>{{ note.created_at|time_ago }}</small>
+                        </span>
+                        {% if not note.is_read %}<span class="unread-dot"></span>{% endif %}
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="inline-empty compact">
+                    <span class="empty-icon"><i class="bi bi-bell-slash"></i></span>
+                    <div><h3>You’re all caught up</h3><p>Match alerts and claim updates will appear here.</p></div>
+                </div>
+                {% endif %}
+            </section>
+        </div>
+    </div>
+</div>
+{% endblock %}

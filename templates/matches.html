@@ -1,0 +1,146 @@
+﻿{% extends "base.html" %}
+{% from "partials/macros.html" import status_badge with context %}
+{% block title %}Potential matches{% endblock %}
+
+{% block content %}
+<div class="container app-container">
+    <header class="page-head" data-reveal>
+        <div>
+            <span class="eyebrow eyebrow-purple"><i class="bi bi-stars"></i> AI-assisted matching</span>
+            <h1>Potential matches</h1>
+            <p>Our TF-IDF and cosine similarity engine compares your open reports with opposite-type reports from other students and shows the closest leads.</p>
+        </div>
+        <div class="page-head-actions">
+            <a href="{{ url_for('student.browse') }}" class="btn btn-outline-brand"><i class="bi bi-compass"></i>Browse all items</a>
+            <a href="{{ url_for('student.report_item', item_type='lost') }}" class="btn btn-brand"><i class="bi bi-plus-lg"></i>Report another item</a>
+        </div>
+    </header>
+
+    <section class="ai-disclaimer" data-reveal>
+        <span class="ai-disclaimer-icon"><i class="bi bi-shield-exclamation"></i></span>
+        <div>
+            <strong>A similarity score is a lead, not proof of ownership.</strong>
+            <p>The engine only ranks how alike two reports are. It never approves a claim automatically. To recover a found item, open its detail page and submit an ownership claim with specific evidence for administrator verification.</p>
+        </div>
+    </section>
+
+    {% if match_groups %}
+    <div class="match-summary" data-reveal>
+        <div>
+            <span class="match-summary-number" data-counter="{{ total_matches }}">0</span>
+            <span>potential match{{ 'es' if total_matches != 1 }} across {{ match_groups|length }} of your open report{{ 's' if match_groups|length != 1 }}</span>
+        </div>
+        <div class="match-summary-legend">
+            <span><i class="bi bi-check-circle-fill"></i>Aligned field</span>
+            <span><i class="bi bi-dash-circle"></i>Different field</span>
+        </div>
+    </div>
+
+    {% for group in match_groups %}
+    <section class="match-group panel-card" data-reveal>
+        <div class="match-group-head">
+            <div class="match-own">
+                <span class="match-own-thumb {{ 'placeholder-' ~ group.item.type if not group.item.image_filename }}">
+                    {% if group.item.image_filename %}
+                    <img src="{{ url_for('static', filename='uploads/' ~ group.item.image_filename) }}" alt="" loading="lazy">
+                    {% else %}
+                    <i class="bi {{ category_icons.get(group.item.category, 'bi-box-seam') }}"></i>
+                    {% endif %}
+                </span>
+                <div>
+                    <span class="match-own-label">Your {{ group.item.type }} report</span>
+                    <h2>{{ group.item.name }}</h2>
+                    <p><i class="bi bi-tag"></i>{{ group.item.category }} · <i class="bi bi-palette"></i>{{ group.item.color }} · <i class="bi bi-geo-alt"></i>{{ group.item.location }} · {{ group.item.event_date|format_date }}</p>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                {{ status_badge(group.item.status) }}
+                <a href="{{ url_for('student.item_details', item_id=group.item.id) }}" class="btn btn-light-soft btn-sm">View my report <i class="bi bi-arrow-right"></i></a>
+            </div>
+        </div>
+
+        <div class="match-results">
+            {% for match in group.matches %}
+            <article class="match-result-card">
+                <div class="match-result-top">
+                    <span class="type-flag type-{{ match.item.type }} type-flag-inline">
+                        <i class="bi {{ 'bi-arrow-up-right-circle' if match.item.type == 'lost' else 'bi-check2-circle' }}"></i>
+                        {{ 'Lost' if match.item.type == 'lost' else 'Found' }} report
+                    </span>
+                    <span class="similarity-pill"><i class="bi bi-stars"></i>{{ match.percent }}% similar</span>
+                </div>
+                <div class="match-result-main">
+                    <a class="match-result-media {{ 'placeholder-' ~ match.item.type if not match.item.image_filename }}" href="{{ url_for('student.item_details', item_id=match.item.id) }}">
+                        {% if match.item.image_filename %}
+                        <img src="{{ url_for('static', filename='uploads/' ~ match.item.image_filename) }}" alt="Photo of {{ match.item.name }}" loading="lazy">
+                        {% else %}
+                        <i class="bi {{ category_icons.get(match.item.category, 'bi-box-seam') }}"></i>
+                        {% endif %}
+                    </a>
+                    <div class="match-result-copy">
+                        <div class="match-title-row">
+                            <h3><a href="{{ url_for('student.item_details', item_id=match.item.id) }}">{{ match.item.name }}</a></h3>
+                            <div class="score-bar" aria-hidden="true"><span style="width: {{ match.percent }}%;"></span></div>
+                        </div>
+                        <p>{{ match.item.description|truncate(135, true, '…') }}</p>
+                        <div class="match-meta">
+                            <span><i class="bi bi-tags"></i>{{ match.item.category }}</span>
+                            <span><i class="bi bi-palette"></i>{{ match.item.color }}</span>
+                            <span><i class="bi bi-geo-alt"></i>{{ match.item.location }}</span>
+                            <span><i class="bi bi-calendar3"></i>{{ match.item.event_date|format_date }}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="signal-list">
+                    {% for signal in match.signals %}
+                    <span class="signal-chip {{ 'matched' if signal.matched else 'unmatched' }}">
+                        <i class="bi {{ 'bi-check-lg' if signal.matched else 'bi-dash-lg' }}"></i>{{ signal.label }}
+                    </span>
+                    {% endfor %}
+                </div>
+                <div class="match-result-foot">
+                    <span class="match-foot-note"><i class="bi bi-search"></i>Review the full report before taking any action.</span>
+                    <a href="{{ url_for('student.item_details', item_id=match.item.id) }}" class="btn btn-brand btn-sm">
+                        {% if group.item.type == 'lost' and match.item.type == 'found' %}View found item &amp; claim{% else %}View full report{% endif %}
+                        <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+    {% endfor %}
+
+    {% else %}
+    <section class="empty-state" data-reveal>
+        <div class="empty-icon"><i class="bi bi-radar"></i></div>
+        <h3>No potential matches right now</h3>
+        <p>{% if total_matches == 0 and not match_groups %}Once you have an open lost or found report, we’ll compare it automatically with every new opposite-type report and show the closest leads here.{% endif %}</p>
+        <div class="d-flex flex-wrap justify-content-center gap-2">
+            <a href="{{ url_for('student.report_item', item_type='lost') }}" class="btn btn-brand"><i class="bi bi-search"></i>Report a lost item</a>
+            <a href="{{ url_for('student.report_item', item_type='found') }}" class="btn btn-outline-brand"><i class="bi bi-hand-thumbs-up"></i>Report a found item</a>
+        </div>
+    </section>
+    {% endif %}
+
+    <section class="how-match-card mt-4" data-reveal>
+        <div class="row g-4 align-items-center">
+            <div class="col-lg-5">
+                <span class="eyebrow eyebrow-purple"><i class="bi bi-cpu"></i> Under the hood</span>
+                <h2>Transparent matching, computed on campus</h2>
+                <p>The matcher converts each report into a field-weighted text document, builds a TF-IDF matrix with scikit-learn and ranks candidates with cosine similarity. No external AI service or API key is involved.</p>
+            </div>
+            <div class="col-lg-7">
+                <div class="weight-grid">
+                    <div class="weight-item"><span class="weight-icon"><i class="bi bi-type"></i></span><strong>Item name</strong><small>Highest weight · ×4</small></div>
+                    <div class="weight-item"><span class="weight-icon"><i class="bi bi-tags"></i></span><strong>Category</strong><small>High weight · ×3</small></div>
+                    <div class="weight-item"><span class="weight-icon"><i class="bi bi-palette"></i></span><strong>Colour</strong><small>Medium weight · ×2</small></div>
+                    <div class="weight-item"><span class="weight-icon"><i class="bi bi-geo-alt"></i></span><strong>Location</strong><small>Medium weight · ×2</small></div>
+                    <div class="weight-item"><span class="weight-icon"><i class="bi bi-card-text"></i></span><strong>Description</strong><small>Context weight · ×2</small></div>
+                    <div class="weight-item"><span class="weight-icon"><i class="bi bi-eye-slash"></i></span><strong>Private details</strong><small>Excluded from matching</small></div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

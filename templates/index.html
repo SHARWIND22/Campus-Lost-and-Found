@@ -1,0 +1,266 @@
+{% extends "base.html" %}
+{% block title %}Campus Lost & Found{% endblock %}
+{% block body_class %}app-body landing-page{% endblock %}
+{% block main_class %}{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="hero-landing">
+    <div class="hero-bg" style="background-image: url('{{ url_for('static', filename='images/mite_background.jpg') }}');"></div>
+    <div class="hero-overlay"></div>
+    <div class="hero-orb hero-orb-one"></div>
+    <div class="hero-orb hero-orb-two"></div>
+    <div class="container app-container position-relative">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-7 col-xl-6">
+                <span class="eyebrow eyebrow-glass" data-reveal><i class="bi bi-stars"></i> AI-assisted campus lost &amp; found</span>
+                <h1 class="hero-title" data-reveal style="--reveal-delay: 80ms;">Lost on campus?<br><span class="text-gradient">Let’s bring it back.</span></h1>
+                <p class="hero-lead" data-reveal style="--reveal-delay: 160ms;">
+                    One trusted place for MITE students to report lost belongings, log found items and get smart match suggestions — with every handover verified by the campus team.
+                </p>
+                <div class="hero-actions" data-reveal style="--reveal-delay: 240ms;">
+                    {% if current_user and current_user.role == 'student' %}
+                    <a class="btn btn-brand btn-lg" href="{{ url_for('student.report_item', item_type='lost') }}"><i class="bi bi-plus-circle"></i>Report a lost item</a>
+                    <a class="btn btn-ghost-light btn-lg" href="{{ url_for('student.browse') }}"><i class="bi bi-compass"></i>Browse items</a>
+                    {% elif current_user and current_user.role == 'admin' %}
+                    <a class="btn btn-brand btn-lg" href="{{ url_for('admin.dashboard') }}"><i class="bi bi-speedometer2"></i>Open admin dashboard</a>
+                    <a class="btn btn-ghost-light btn-lg" href="{{ url_for('admin.claims') }}"><i class="bi bi-shield-check"></i>Review claims</a>
+                    {% else %}
+                    <a class="btn btn-brand btn-lg" href="{{ url_for('auth.register') }}"><i class="bi bi-person-plus"></i>Join the network</a>
+                    <a class="btn btn-ghost-light btn-lg" href="{{ url_for('auth.login', next=url_for('student.browse')) }}"><i class="bi bi-compass"></i>Browse found items</a>
+                    {% endif %}
+                </div>
+                <div class="hero-trust" data-reveal style="--reveal-delay: 320ms;">
+                    <span><i class="bi bi-shield-check"></i> Admin-verified claims</span>
+                    <span><i class="bi bi-cpu"></i> On-device AI matching</span>
+                    <span><i class="bi bi-lock"></i> Private evidence</span>
+                </div>
+            </div>
+
+            <div class="col-lg-5 col-xl-6">
+                <div class="live-board-shell" data-reveal style="--reveal-delay: 200ms;">
+                <div class="live-board">
+                    <div class="live-board-head">
+                        <div class="live-board-title">
+                            <span class="live-logo"><img src="{{ url_for('static', filename='images/mite_logo.png') }}" alt="" width="73" height="109"></span>
+                            <div>
+                                <strong>Live campus board</strong>
+                                <span>Updated from real reports</span>
+                            </div>
+                        </div>
+                        <span class="live-pill"><span class="live-dot"></span>Live</span>
+                    </div>
+                    <div class="live-stats">
+                        <div class="live-stat">
+                            <span class="live-stat-icon icon-orange"><i class="bi bi-search"></i></span>
+                            <strong data-counter="{{ item_stats.lost }}">0</strong>
+                            <span>Lost items reported</span>
+                        </div>
+                        <div class="live-stat">
+                            <span class="live-stat-icon icon-teal"><i class="bi bi-hand-thumbs-up"></i></span>
+                            <strong data-counter="{{ item_stats.found }}">0</strong>
+                            <span>Found items reported</span>
+                        </div>
+                        <div class="live-stat">
+                            <span class="live-stat-icon icon-green"><i class="bi bi-patch-check"></i></span>
+                            <strong data-counter="{{ returned_count }}">0</strong>
+                            <span>Returned to owners</span>
+                        </div>
+                        <div class="live-stat">
+                            <span class="live-stat-icon icon-blue"><i class="bi bi-mortarboard"></i></span>
+                            <strong data-counter="{{ student_count }}">0</strong>
+                            <span>Students on board</span>
+                        </div>
+                    </div>
+                    <div class="live-board-foot">
+                        <div class="match-preview">
+                            <div class="match-preview-icon"><i class="bi bi-stars"></i></div>
+                            <div>
+                                <strong>How matching works</strong>
+                                <span>TF-IDF compares item names, descriptions, categories, colours and locations using cosine similarity.</span>
+                            </div>
+                        </div>
+                        <span class="match-hint">A score suggests a match — it never proves ownership.</span>
+                    </div>
+                </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <a class="hero-scroll-cue" href="#how" aria-label="Scroll down to see how it works"><span class="hero-scroll-mouse" aria-hidden="true"></span><span>Scroll</span></a>
+    <div class="hero-fade"></div>
+</section>
+
+<section class="section-pad how-section" id="how">
+    <div class="container app-container">
+        <div class="section-heading text-center" data-reveal="blur">
+            <span class="eyebrow"><i class="bi bi-signpost-split"></i> Simple by design</span>
+            <h2>From “I lost it” to “It’s back” in three clear steps</h2>
+            <p>No group-chat chaos, no notice-board guesswork. Just a structured workflow that keeps reporters, finders and administrators on the same page.</p>
+        </div>
+        <div class="row g-4 how-grid">
+            <div class="steps-track" aria-hidden="true"><span class="steps-track-fill"></span></div>
+            <div class="col-md-4" data-reveal="flip" style="--reveal-delay: 60ms;">
+                <article class="step-card card-lift h-100">
+                    <span class="step-number">01</span>
+                    <span class="step-icon icon-orange"><i class="bi bi-journal-plus"></i></span>
+                    <h3>Report it in minutes</h3>
+                    <p>Share the item name, category, colour, location, date and an optional photo. Add private identifying details that only you and administrators can see.</p>
+                </article>
+            </div>
+            <div class="col-md-4" data-reveal="flip" style="--reveal-delay: 160ms;">
+                <article class="step-card card-lift h-100">
+                    <span class="step-number">02</span>
+                    <span class="step-icon icon-blue"><i class="bi bi-stars"></i></span>
+                    <h3>Let smart matching help</h3>
+                    <p>Our TF-IDF + cosine similarity engine ranks open lost and found reports, shows a similarity percentage and explains which fields align. You review every lead.</p>
+                </article>
+            </div>
+            <div class="col-md-4" data-reveal="flip" style="--reveal-delay: 260ms;">
+                <article class="step-card card-lift h-100">
+                    <span class="step-number">03</span>
+                    <span class="step-icon icon-green"><i class="bi bi-shield-check"></i></span>
+                    <h3>Claim it, verify it, collect it</h3>
+                    <p>Submit ownership evidence for a found item. An administrator reviews the claim, approves or rejects it, and marks the item returned — with notifications at every step.</p>
+                </article>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section-pad features-section" id="features">
+    <div class="container app-container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-5" data-reveal="left">
+                <span class="eyebrow"><i class="bi bi-hexagon"></i> Built for the MITE community</span>
+                <h2 class="section-title">A calmer, clearer lost &amp; found experience</h2>
+                <p class="section-lead">Every screen is designed to reduce effort during a stressful moment — whether you have just misplaced your ID card or found someone’s phone in the canteen.</p>
+                <div class="feature-highlight mt-4">
+                    <div class="feature-highlight-icon"><i class="bi bi-cpu"></i></div>
+                    <div>
+                        <strong>Private by default, intelligent by design</strong>
+                        <p>Matching runs locally with scikit-learn. No external AI API keys, no sending student data to third parties, and no public exposure of claim evidence.</p>
+                    </div>
+                </div>
+                <div class="weight-explorer" data-weight-explorer data-reveal="zoom" style="--reveal-delay: 140ms;">
+                    <div class="weight-explorer-head">
+                        <strong>What the matcher weighs</strong>
+                        <span id="weightHint">Tap a field</span>
+                    </div>
+                    <div class="weight-chips" role="group" aria-labelledby="weightHint">
+                        <button type="button" class="weight-chip" data-field="Name" data-weight="4" aria-pressed="false">Name <em>×4</em></button>
+                        <button type="button" class="weight-chip" data-field="Category" data-weight="3" aria-pressed="false">Category <em>×3</em></button>
+                        <button type="button" class="weight-chip" data-field="Colour" data-weight="2" aria-pressed="false">Colour <em>×2</em></button>
+                        <button type="button" class="weight-chip" data-field="Location" data-weight="2" aria-pressed="false">Location <em>×2</em></button>
+                        <button type="button" class="weight-chip" data-field="Description" data-weight="2" aria-pressed="false">Description <em>×2</em></button>
+                        <button type="button" class="weight-chip is-private" data-field="Private details" data-weight="0" aria-pressed="false">Private details <em>never used</em></button>
+                    </div>
+                    <div class="weight-meter" aria-hidden="true"><span class="weight-meter-fill" data-weight-fill></span></div>
+                    <p class="weight-note" data-weight-note aria-live="polite"><strong>Name ×4</strong> — the strongest signal. Words shared by both item names count the most.</p>
+                </div>
+            </div>
+            <div class="col-lg-7">
+                <div class="row g-3 g-md-4 feature-grid">
+                    <div class="col-sm-6" data-reveal="zoom" style="--reveal-delay: 40ms;">
+                        <article class="feature-card card-lift h-100">
+                            <span class="feature-icon icon-orange"><i class="bi bi-crosshair"></i></span>
+                            <h3>Explainable matches</h3>
+                            <p>See why a report surfaced: category, colour, location, name and description cues are shown beside each similarity score.</p>
+                        </article>
+                    </div>
+                    <div class="col-sm-6" data-reveal="zoom" style="--reveal-delay: 100ms;">
+                        <article class="feature-card card-lift h-100">
+                            <span class="feature-icon icon-blue"><i class="bi bi-funnel"></i></span>
+                            <h3>Fast, precise search</h3>
+                            <p>Filter by lost or found, category, campus location and date range, or search names and descriptions instantly.</p>
+                        </article>
+                    </div>
+                    <div class="col-sm-6" data-reveal="zoom" style="--reveal-delay: 160ms;">
+                        <article class="feature-card card-lift h-100">
+                            <span class="feature-icon icon-green"><i class="bi bi-bell"></i></span>
+                            <h3>Notifications that matter</h3>
+                            <p>Get alerted about potential matches, claim decisions and status updates without refreshing the page or chasing anyone.</p>
+                        </article>
+                    </div>
+                    <div class="col-sm-6" data-reveal="zoom" style="--reveal-delay: 220ms;">
+                        <article class="feature-card card-lift h-100">
+                            <span class="feature-icon icon-purple"><i class="bi bi-graph-up-arrow"></i></span>
+                            <h3>Admin insight</h3>
+                            <p>Live dashboards, claim queues, user management and audit-friendly activity logs give the campus team full visibility.</p>
+                        </article>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section-pad categories-section" id="categories">
+    <div class="container app-container">
+        <div class="section-heading d-flex flex-wrap align-items-end justify-content-between gap-3" data-reveal="blur">
+            <div>
+                <span class="eyebrow"><i class="bi bi-grid"></i> Campus essentials</span>
+                <h2>What students usually lose — and find</h2>
+            </div>
+            <a class="btn btn-outline-brand" href="{{ url_for('auth.login', next=url_for('student.browse')) if not current_user else (url_for('student.browse') if current_user.role == 'student' else url_for('admin.items')) }}">Browse the full board <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div class="row g-3 g-md-4">
+            {% if category_counts %}
+                {% for row in category_counts %}
+                <div class="col-6 col-md-4 col-lg-2" data-reveal="zoom" style="--reveal-delay: {{ loop.index0 * 50 }}ms;">
+                    <a class="category-tile card-lift" href="{{ url_for('auth.login', next=url_for('student.browse', category=row.category)) if not current_user else (url_for('student.browse', category=row.category) if current_user.role == 'student' else url_for('admin.items', category=row.category)) }}">
+                        <span class="category-tile-icon"><i class="bi {{ category_icons.get(row.category, 'bi-box-seam') }}"></i></span>
+                        <strong>{{ row.category }}</strong>
+                        <span>{{ row.total }} active report{{ 's' if row.total != 1 }}</span>
+                    </a>
+                </div>
+                {% endfor %}
+            {% else %}
+                {% for category in categories[:6] %}
+                <div class="col-6 col-md-4 col-lg-2" data-reveal="zoom" style="--reveal-delay: {{ loop.index0 * 50 }}ms;">
+                    <a class="category-tile card-lift" href="{{ url_for('auth.register') }}">
+                        <span class="category-tile-icon"><i class="bi {{ category_icons.get(category, 'bi-box-seam') }}"></i></span>
+                        <strong>{{ category }}</strong>
+                        <span>Be the first to report</span>
+                    </a>
+                </div>
+                {% endfor %}
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<section class="cta-section" id="join">
+    <div class="container app-container">
+        <div class="cta-panel" data-reveal="zoom" style="background-image: linear-gradient(110deg, rgba(7, 26, 58, .97) 0%, rgba(11, 37, 77, .92) 48%, rgba(22, 74, 159, .72) 100%), url('{{ url_for('static', filename='images/mite_background.jpg') }}');">
+            <div class="cta-copy">
+                <span class="eyebrow eyebrow-glass"><i class="bi bi-lightning-charge"></i> Someone on campus has what you’re looking for</span>
+                <h2>Your next lost item could already be on the board.</h2>
+                <p>Create your student account, report what’s missing and let our matching engine do the first search for you.</p>
+            </div>
+            <div class="cta-actions">
+                {% if current_user %}
+                <a class="btn btn-brand btn-lg" href="{{ url_for('student.dashboard') if current_user.role == 'student' else url_for('admin.dashboard') }}"><i class="bi bi-speedometer2"></i>Go to dashboard</a>
+                {% else %}
+                <a class="btn btn-brand btn-lg" href="{{ url_for('auth.register') }}"><i class="bi bi-person-plus"></i>Create free account</a>
+                <a class="btn btn-ghost-light btn-lg" href="{{ url_for('auth.login') }}"><i class="bi bi-box-arrow-in-right"></i>Sign in</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+
+<nav class="section-dots" data-section-dots aria-label="Jump to a landing page section">
+    <a href="#how" data-label="How it works" aria-label="How it works"></a>
+    <a href="#features" data-label="Features" aria-label="Features"></a>
+    <a href="#categories" data-label="Categories" aria-label="Categories"></a>
+    <a href="#join" data-label="Get started" aria-label="Get started"></a>
+</nav>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/home.js') }}"></script>
+{% endblock %}

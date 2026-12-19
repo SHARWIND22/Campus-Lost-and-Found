@@ -1,0 +1,135 @@
+﻿{% extends "base.html" %}
+{% from "partials/macros.html" import item_card, pagination_nav, empty_state with context %}
+{% block title %}{{ 'My reports' if filters.mine else 'Browse items' }}{% endblock %}
+
+{% block content %}
+<div class="container app-container">
+    <header class="page-head" data-reveal>
+        <div>
+            <span class="eyebrow"><i class="bi bi-compass"></i>{{ 'My reports' if filters.mine else 'Campus item board' }}</span>
+            <h1>{{ 'Your reported items' if filters.mine else 'Browse lost & found items' }}</h1>
+            <p>{{ 'Every lost and found report you have submitted, with its latest status.' if filters.mine else 'Search by name, narrow down by category, location or date, and open any report for full details.' }}</p>
+        </div>
+        <div class="page-head-actions">
+            {% if filters.mine %}
+            <a href="{{ url_for('student.browse') }}" class="btn btn-outline-brand"><i class="bi bi-compass"></i>Browse everyone’s items</a>
+            {% endif %}
+            <a href="{{ url_for('student.report_item', item_type='lost') }}" class="btn btn-brand"><i class="bi bi-plus-lg"></i>Report an item</a>
+        </div>
+    </header>
+
+    <section class="filter-card" data-reveal>
+        <form method="get" action="{{ url_for('student.browse') }}" class="filter-form" data-filter-form>
+            {% if filters.mine %}<input type="hidden" name="mine" value="1">{% endif %}
+            <div class="filter-search-row">
+                <div class="filter-search">
+                    <i class="bi bi-search"></i>
+                    <input type="search" name="q" value="{{ filters.q }}" placeholder="Search by item name, description, colour or place…" aria-label="Search items" maxlength="100" autocomplete="off">
+                    {% if filters.q %}<a href="{{ url_for('student.browse', mine=1) if filters.mine else url_for('student.browse') }}" class="filter-clear-q" aria-label="Clear search"><i class="bi bi-x-lg"></i></a>{% endif %}
+                </div>
+                <div class="type-pills" role="group" aria-label="Filter by report type">
+                    <input type="radio" class="btn-check" name="type" id="typeAll" value="" {{ 'checked' if not filters.type }} data-auto-submit>
+                    <label class="btn type-pill" for="typeAll"><i class="bi bi-grid"></i>All</label>
+                    <input type="radio" class="btn-check" name="type" id="typeLost" value="lost" {{ 'checked' if filters.type == 'lost' }} data-auto-submit>
+                    <label class="btn type-pill type-pill-lost" for="typeLost"><i class="bi bi-search"></i>Lost</label>
+                    <input type="radio" class="btn-check" name="type" id="typeFound" value="found" {{ 'checked' if filters.type == 'found' }} data-auto-submit>
+                    <label class="btn type-pill type-pill-found" for="typeFound"><i class="bi bi-hand-thumbs-up"></i>Found</label>
+                </div>
+            </div>
+
+            <div class="row g-3 filter-grid">
+                <div class="col-sm-6 col-lg-3">
+                    <label class="filter-label" for="filterCategory">Category</label>
+                    <div class="filter-select">
+                        <i class="bi bi-tags"></i>
+                        <select class="form-select" id="filterCategory" name="category" data-auto-submit>
+                            <option value="">All categories</option>
+                            {% for category in categories %}
+                            <option value="{{ category }}" {{ 'selected' if filters.category == category }}>{{ category }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <label class="filter-label" for="filterLocation">Location</label>
+                    <div class="filter-select">
+                        <i class="bi bi-geo-alt"></i>
+                        <select class="form-select" id="filterLocation" name="location" data-auto-submit>
+                            <option value="">All campus locations</option>
+                            {% if filters.location and filters.location not in locations %}
+                            <option value="{{ filters.location }}" selected>{{ filters.location }}</option>
+                            {% endif %}
+                            {% for location in locations %}
+                            <option value="{{ location }}" {{ 'selected' if filters.location == location }}>{{ location }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="col-6 col-lg-2">
+                    <label class="filter-label" for="filterFrom">From date</label>
+                    <div class="filter-select">
+                        <i class="bi bi-calendar-event"></i>
+                        <input type="date" class="form-control" id="filterFrom" name="date_from" value="{{ filters.date_from }}" max="{{ today }}" data-auto-submit>
+                    </div>
+                </div>
+                <div class="col-6 col-lg-2">
+                    <label class="filter-label" for="filterTo">To date</label>
+                    <div class="filter-select">
+                        <i class="bi bi-calendar-check"></i>
+                        <input type="date" class="form-control" id="filterTo" name="date_to" value="{{ filters.date_to }}" max="{{ today }}" data-auto-submit>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-2">
+                    <label class="filter-label" for="filterSort">Sort by</label>
+                    <div class="filter-select">
+                        <i class="bi bi-sort-down"></i>
+                        <select class="form-select" id="filterSort" name="sort" data-auto-submit>
+                            {% for value, label in sort_labels.items() %}
+                            <option value="{{ value }}" {{ 'selected' if filters.sort == value }}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="filter-footer">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="filter-count"><i class="bi bi-sliders"></i>{{ active_filter_count }} active filter{{ 's' if active_filter_count != 1 }}</span>
+                    {% if filters.mine %}<span class="filter-chip"><i class="bi bi-person-check"></i>Only my reports</span>{% endif %}
+                    {% if filters.status %}<span class="filter-chip">Status: {{ status_meta[filters.status].label }}</span>{% endif %}
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="{{ url_for('student.browse') }}" class="btn btn-light-soft btn-sm"><i class="bi bi-arrow-counterclockwise"></i>Reset all</a>
+                    <button type="submit" class="btn btn-brand btn-sm"><i class="bi bi-funnel"></i>Apply filters</button>
+                </div>
+            </div>
+        </form>
+    </section>
+
+    <div class="results-bar" data-reveal>
+        <p class="mb-0">
+            {% if pagination.total %}
+                Showing <strong>{{ pagination.start }}–{{ pagination.end }}</strong> of <strong>{{ pagination.total }}</strong> item{{ 's' if pagination.total != 1 }}
+                {% if filters.q %} for “{{ filters.q }}”{% endif %}
+            {% else %}
+                No matching items found
+            {% endif %}
+        </p>
+    </div>
+
+    {% if items %}
+    <div class="row g-4">
+        {% for item in items %}
+        <div class="col-md-6 col-xl-4">
+            {{ item_card(item) }}
+        </div>
+        {% endfor %}
+    </div>
+    <div class="mt-4" data-reveal>
+        {{ pagination_nav(pagination) }}
+    </div>
+    {% else %}
+    {{ empty_state('bi-search', 'Nothing matches those filters yet', 'Try a broader search, remove a filter or reset them all. New reports are added throughout the day.', url_for('student.browse'), 'Reset filters', 'bi-arrow-counterclockwise') }}
+    {% endif %}
+</div>
+{% endblock %}

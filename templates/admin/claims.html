@@ -1,0 +1,118 @@
+﻿{% extends "base.html" %}
+{% from "partials/macros.html" import claim_status_badge, pagination_nav with context %}
+{% block title %}Claim verification{% endblock %}
+
+{% block content %}
+<div class="container app-container">
+    <header class="page-head" data-reveal>
+        <div>
+            <span class="eyebrow eyebrow-blue"><i class="bi bi-shield-check"></i> Claim verification</span>
+            <h1>Ownership claims</h1>
+            <p>Review the evidence submitted by students, compare it with the found item report and approve or reject each claim. Decisions are final and notify both students.</p>
+        </div>
+        <div class="page-head-actions">
+            <a href="{{ url_for('admin.items', type='found') }}" class="btn btn-outline-brand"><i class="bi bi-box-seam"></i>Found item reports</a>
+        </div>
+    </header>
+
+    <div class="claim-stat-tabs" data-reveal>
+        <a class="claim-stat-tab {{ 'active' if not status_filter }}" href="{{ url_for('admin.claims', q=search) if search else url_for('admin.claims') }}">
+            <span class="claim-stat-icon icon-blue"><i class="bi bi-collection"></i></span>
+            <span><small>All claims</small><strong>{{ claim_stats.total }}</strong></span>
+        </a>
+        <a class="claim-stat-tab {{ 'active' if status_filter == 'pending' }}" href="{{ url_for('admin.claims', status='pending', q=search) if search else url_for('admin.claims', status='pending') }}">
+            <span class="claim-stat-icon icon-amber"><i class="bi bi-hourglass-split"></i></span>
+            <span><small>Pending review</small><strong>{{ claim_stats.pending }}</strong></span>
+        </a>
+        <a class="claim-stat-tab {{ 'active' if status_filter == 'approved' }}" href="{{ url_for('admin.claims', status='approved', q=search) if search else url_for('admin.claims', status='approved') }}">
+            <span class="claim-stat-icon icon-green"><i class="bi bi-patch-check"></i></span>
+            <span><small>Approved</small><strong>{{ claim_stats.approved }}</strong></span>
+        </a>
+        <a class="claim-stat-tab {{ 'active' if status_filter == 'rejected' }}" href="{{ url_for('admin.claims', status='rejected', q=search) if search else url_for('admin.claims', status='rejected') }}">
+            <span class="claim-stat-icon icon-red"><i class="bi bi-x-circle"></i></span>
+            <span><small>Rejected</small><strong>{{ claim_stats.rejected }}</strong></span>
+        </a>
+    </div>
+
+    <section class="panel-card table-card" data-reveal>
+        <div class="table-toolbar">
+            <div>
+                <h2 class="table-toolbar-title">{{ status_filter|replace('_', ' ')|title if status_filter else 'All' }} claim{{ 's' if pagination.total != 1 }}</h2>
+                <p class="mb-0 text-muted-app">{{ pagination.total }} result{{ 's' if pagination.total != 1 }}{% if search %} for “{{ search }}”{% endif %}</p>
+            </div>
+            <form method="get" action="{{ url_for('admin.claims') }}" class="table-search-form">
+                {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
+                <div class="filter-search">
+                    <i class="bi bi-search"></i>
+                    <input type="search" name="q" value="{{ search }}" placeholder="Search claims, items or students…" aria-label="Search claims" maxlength="100" autocomplete="off">
+                </div>
+                <button type="submit" class="btn btn-light-soft btn-sm"><i class="bi bi-search"></i></button>
+            </form>
+        </div>
+
+        {% if claims %}
+        <div class="table-responsive">
+            <table class="table admin-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">Claim</th>
+                        <th scope="col">Found item</th>
+                        <th scope="col">Claimant</th>
+                        <th scope="col">Linked lost report</th>
+                        <th scope="col">Submitted</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for claim in claims %}
+                    <tr class="{{ 'row-pending' if claim.status == 'pending' }}">
+                        <td>
+                            <strong class="table-strong">#MITE-C{{ '%04d'|format(claim.id) }}</strong>
+                            <small class="d-block text-muted-app">{{ claim.created_at|format_date }}</small>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('admin.claim_detail', claim_id=claim.id) }}" class="table-item-name">{{ claim.item_name }}</a>
+                            <small class="d-block text-muted-app">{{ claim.item_category }} · {{ claim.item_location }}</small>
+                        </td>
+                        <td>
+                            <strong class="table-strong">{{ claim.claimant_name }}</strong>
+                            <small class="d-block text-muted-app">{{ claim.claimant_student_id or 'No student ID' }} · {{ claim.claimant_email }}</small>
+                        </td>
+                        <td>
+                            {% if claim.lost_item_name %}
+                            <span class="table-strong">{{ claim.lost_item_name }}</span>
+                            <small class="d-block text-muted-app">{{ claim.lost_item_date|format_date }}</small>
+                            {% else %}
+                            <span class="text-muted-app">Not linked</span>
+                            {% endif %}
+                        </td>
+                        <td><span class="table-strong">{{ claim.created_at|time_ago }}</span></td>
+                        <td>{{ claim_status_badge(claim.status) }}</td>
+                        <td class="text-end">
+                            <a href="{{ url_for('admin.claim_detail', claim_id=claim.id) }}" class="btn {{ 'btn-brand' if claim.status == 'pending' else 'btn-light-soft' }} btn-sm">
+                                {{ 'Review claim' if claim.status == 'pending' else 'View details' }} <i class="bi bi-arrow-right"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state border-0 mb-0">
+            <div class="empty-icon"><i class="bi bi-shield-check"></i></div>
+            <h3>No claims in this view</h3>
+            <p>{{ 'There are no pending ownership claims waiting for review right now.' if status_filter == 'pending' else 'No ownership claims match the current filter.' }}</p>
+            {% if status_filter or search %}
+            <a href="{{ url_for('admin.claims') }}" class="btn btn-brand"><i class="bi bi-arrow-counterclockwise"></i>View all claims</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </section>
+
+    {% if pagination.pages > 1 %}
+    <div class="mt-4" data-reveal>{{ pagination_nav(pagination) }}</div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,60 @@
+﻿{% extends "base.html" %}
+{% from "partials/macros.html" import empty_state with context %}
+{% block title %}Notifications{% endblock %}
+
+{% block content %}
+<div class="container app-container">
+    <header class="page-head" data-reveal>
+        <div>
+            <span class="eyebrow eyebrow-orange"><i class="bi bi-bell"></i>Notification centre</span>
+            <h1>Notifications</h1>
+            <p>Match suggestions, claim decisions and item status updates — all in one place. You have <strong>{{ unread }}</strong> unread notification{{ 's' if unread != 1 }}.</p>
+        </div>
+        {% if unread %}
+        <div class="page-head-actions">
+            <form method="post" action="{{ url_for('notifications.read_all') }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="next" value="{{ url_for('notifications.index') }}">
+                <button type="submit" class="btn btn-outline-brand"><i class="bi bi-check2-all"></i>Mark all as read</button>
+            </form>
+        </div>
+        {% endif %}
+    </header>
+
+    {% if notifications %}
+    <section class="panel-card notification-page-card" data-reveal>
+        <div class="notification-page-list">
+            {% for note in notifications %}
+            <article class="note-row {{ 'unread' if not note.is_read }}">
+                <span class="note-icon note-{{ note.type }}"><i class="bi {{ {'match': 'bi-stars', 'claim': 'bi-shield-check', 'status': 'bi-arrow-repeat', 'system': 'bi-info-circle'}.get(note.type, 'bi-bell') }}"></i></span>
+                <div class="note-body">
+                    <div class="note-title-row">
+                        <h2>{{ note.title }}</h2>
+                        {% if not note.is_read %}<span class="unread-label">New</span>{% endif %}
+                    </div>
+                    <p>{{ note.message }}</p>
+                    <span class="note-time"><i class="bi bi-clock"></i>{{ note.created_at|time_ago }} · {{ note.created_at|format_datetime }}</span>
+                </div>
+                <div class="note-actions">
+                    {% if note.link %}
+                    <a class="btn btn-brand btn-sm" href="{{ url_for('notifications.open_notification', notification_id=note.id) }}">Open <i class="bi bi-arrow-right"></i></a>
+                    {% endif %}
+                    {% if not note.is_read %}
+                    <form method="post" action="{{ url_for('notifications.read_notification', notification_id=note.id) }}">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="next" value="{{ url_for('notifications.index') }}">
+                        <button type="submit" class="btn btn-light-soft btn-sm"><i class="bi bi-check2"></i>Mark read</button>
+                    </form>
+                    {% else %}
+                    <span class="read-label"><i class="bi bi-check2-all"></i>Read</span>
+                    {% endif %}
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+    {% else %}
+    {{ empty_state('bi-bell-slash', 'No notifications yet', 'When a potential match is found for your report, or an administrator updates a claim, you’ll see it here.', url_for('student.report_item', item_type='lost') if current_user.role == 'student' else url_for('admin.dashboard'), 'Report a lost item' if current_user.role == 'student' else 'Back to admin dashboard', 'bi-plus-lg' if current_user.role == 'student' else 'bi-speedometer2') }}
+    {% endif %}
+</div>
+{% endblock %}
