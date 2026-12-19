@@ -3,3 +3,4 @@ python-dotenv==1.2.4
 scikit-learn==1.10.0
 Pillow==13.0.0
 pytest==9.2.0
+gunicorn
